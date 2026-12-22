@@ -1318,7 +1318,7 @@
     const SEG_LEN = 200;
     const METERS_PER_SEG = 2.5;
     const WORLD_PER_METER = SEG_LEN / METERS_PER_SEG; // 80
-    const NUM_SEGS = 2200; // 5500 m
+    const NUM_SEGS = 760; // 1500 m goal + clear finish lagoon
     const GOAL_SEG = 600; // 1500 m
     const DRAW_DIST = 105;
     const ROAD_W = 265;
@@ -1381,7 +1381,7 @@
       },
       {
         start: 1500,
-        name: 'Río Dorado Infinito',
+        name: 'Laguna de la Meta',
         skyTop: [242, 142, 92],
         skyBot: [255, 226, 142],
         mtnFar: [156, 102, 124],
@@ -1697,9 +1697,6 @@
       segs[200].arch = { type: 'milestone', label: '500m' };
       segs[400].arch = { type: 'milestone', label: '1000m' };
       segs[GOAL_SEG].arch = { type: 'goal', label: 'META 1500m' };
-      for (let m = 1000; m < NUM_SEGS - 100; m += 400) {
-        segs[m].arch = { type: 'milestone', label: `${Math.round(m * METERS_PER_SEG)}m` };
-      }
 
       // Place side scenery according to micro-biome
       for (let i = 2; i < NUM_SEGS - 10; i++) {
@@ -1745,7 +1742,7 @@
       const lanes = [-0.58, 0, 0.58];
       let idx = 18;
       let lastObsIdx = 12;
-      while (idx < NUM_SEGS - 30) {
+      while (idx < GOAL_SEG - 12) {
         const meters = idx * METERS_PER_SEG;
         const difficulty = clamp(meters / 1500, 0, 1.4);
 
@@ -1755,7 +1752,7 @@
           // Boost current rapid + coins down the stream
           const lane = lanes[Math.floor(rng() * 3)];
           const len = 4 + Math.floor(rng() * 2);
-          for (let k = 0; k < len && idx + k < NUM_SEGS; k++) {
+          for (let k = 0; k < len && idx + k < GOAL_SEG - 6; k++) {
             segs[idx + k].boost = { x: lane, w: 0.48 };
             if (k % 1 === 0) {
               segs[idx + k].items.push({ type: 'coin', x: lane, y: 18, collected: false });
@@ -1763,7 +1760,7 @@
           }
           // Safe flank obstacle sometimes after initial stretch
           const segTarget = idx + 1;
-          if (idx >= 28 && segTarget - lastObsIdx >= 14 && rng() < 0.45) {
+          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.45) {
             const otherLanes = lanes.filter(l => Math.abs(l - lane) > 0.3);
             const blockLane = otherLanes[Math.floor(rng() * otherLanes.length)];
             segs[segTarget].items.push({ type: rng() < 0.5 ? 'rock' : 'log', x: blockLane, y: 0, hit: false });
@@ -1774,7 +1771,7 @@
           // Jump ramp + high arc of coins (and optional gem at apex!)
           const lane = lanes[Math.floor(rng() * 3)];
           segs[idx].items.push({ type: 'ramp', x: lane, y: 0, used: false });
-          for (let k = 1; k <= 6 && idx + k < NUM_SEGS; k++) {
+          for (let k = 1; k <= 6 && idx + k < GOAL_SEG - 6; k++) {
             const arcY = Math.sin((k / 6) * Math.PI) * 145 + 24;
             segs[idx + k].items.push({
               type: k === 3 && rng() < 0.55 ? 'gem' : 'coin',
@@ -1785,7 +1782,7 @@
           }
           // Obstacle right underneath jump so jumping feels rewarding
           const segTarget = idx + 3;
-          if (idx >= 28 && segTarget - lastObsIdx >= 14 && rng() < 0.6) {
+          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.6) {
             segs[segTarget].items.push({ type: 'log', x: lane, y: 0, hit: false });
             lastObsIdx = segTarget;
           }
@@ -1795,7 +1792,7 @@
           const startLane = lanes[Math.floor(rng() * 3)];
           const endLane = lanes[Math.floor(rng() * 3)];
           const count = 6;
-          for (let k = 0; k < count && idx + k < NUM_SEGS; k++) {
+          for (let k = 0; k < count && idx + k < GOAL_SEG - 6; k++) {
             const cx = lerp(startLane, endLane, k / (count - 1));
             segs[idx + k].items.push({
               type: k === count - 1 && rng() < 0.48 ? 'gem' : 'coin',
@@ -1806,7 +1803,7 @@
           }
           // One avoidable obstacle offset from coin line
           const segTarget = idx + 3;
-          if (idx >= 28 && segTarget - lastObsIdx >= 14 && rng() < 0.55 + difficulty * 0.15) {
+          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.55 + difficulty * 0.15) {
             const safeClear = lerp(startLane, endLane, 0.5);
             const candidates = lanes.filter(l => Math.abs(l - safeClear) > 0.42);
             if (candidates.length > 0) {
@@ -1823,7 +1820,7 @@
         } else {
           // Obstacle slalom (never block all 3 lanes!)
           const safeLane = lanes[Math.floor(rng() * 3)];
-          if (idx >= 28 && idx - lastObsIdx >= 14) {
+          if (idx >= 28 && idx < GOAL_SEG - 6 && idx - lastObsIdx >= 14) {
             const blocked = lanes.filter(l => l !== safeLane);
             const blockCount = rng() < 0.28 + difficulty * 0.2 ? 2 : 1;
             for (let b = 0; b < blockCount; b++) {
@@ -1834,7 +1831,7 @@
           }
           // Reward coin/gem in the open lane
           for (let k = -1; k <= 2; k++) {
-            if (idx + k >= 0 && idx + k < NUM_SEGS) {
+            if (idx + k >= 0 && idx + k < GOAL_SEG - 6) {
               segs[idx + k].items.push({
                 type: k === 1 && rng() < 0.3 ? 'gem' : 'coin',
                 x: safeLane,
@@ -1894,6 +1891,8 @@
       boostTimer: 0,
       shake: 0,
       goalCelebrated: false,
+      goalFinishing: false,
+      finishTimer: 0,
       runCoins: 0,
       runGems: 0,
       runAirBonus: 0,
@@ -2006,7 +2005,7 @@
       return {
         launchMaxSpeed: 64 + (lianaLv - 1) * 7.5, // km/h at 100% pull
         sledMaxSpeed: 96 + (hojaLv - 1) * 9, // normal water top speed
-        dragPerSec: Math.max(0.82, 2.32 - (hojaLv - 1) * 0.21), // km/h lost per sec before slope
+        dragPerSec: Math.max(1.35, 2.75 - (hojaLv - 1) * 0.20), // km/h lost per sec before slope
         incomeMult: INCOME_MULT[incLv - 1]
       };
     }
@@ -2133,6 +2132,8 @@
       state.boostTimer = 0;
       state.shake = 0;
       state.goalCelebrated = false;
+      state.goalFinishing = false;
+      state.finishTimer = 0;
       state.runCoins = 0;
       state.runGems = 0;
       state.runAirBonus = 0;
@@ -2186,9 +2187,9 @@
     }
 
     function finishRun() {
-      const dist = Math.floor(state.distMeters);
+      const dist = state.goalCelebrated ? 1500 : Math.floor(state.distMeters);
       const isNewRecord = dist > save.bestDist;
-      const reachedGoal = dist >= 1500;
+      const reachedGoal = state.goalCelebrated || dist >= 1500;
       const st = getStats();
       const totalCoins = Math.round((state.runCoins + state.runAirBonus) * st.incomeMult);
 
@@ -2215,7 +2216,7 @@
       el.sumGems.textContent = `+${state.runGems}`;
       el.upgradeBadge.classList.toggle('hidden', !canAffordAnyUpgrade());
 
-      if (reachedGoal) sfx.goal();
+      if (reachedGoal && !state.goalCelebrated) sfx.goal();
     }
 
     function showBanner(text, dur = 1.4) {
@@ -2654,6 +2655,36 @@
 
       if (state.mode !== 'playing') return;
 
+      // Celebratory braking & coast into finish lagoon after crossing 1500m
+      if (state.goalFinishing) {
+        state.finishTimer += dt;
+        state.playerX = lerp(state.playerX, 0, Math.min(1, dt * 4));
+        state.steerVel = 0;
+        state.boostTimer = 0;
+        state.speed = Math.max(0, state.speed - Math.max(52, state.speed * 2.2) * dt);
+        const dzFin = state.speed * SPEED_TO_MPS * WORLD_PER_METER * dt;
+        state.posZ = Math.min((NUM_SEGS - 12) * SEG_LEN, state.posZ + dzFin);
+        state.distMeters = 1500;
+        if (state.airY > 0 || state.airVy > 0) {
+          state.airY += state.airVy * dt;
+          state.airVy -= 560 * dt;
+          if (state.airY <= 0) {
+            state.airY = 0;
+            state.airVy = 0;
+            state.squash = 0.75;
+            sfx.splash();
+          }
+        }
+        if (state.speed > 6 && Math.random() < 0.55) {
+          spawnWaterSplash(state.width * 0.5, state.height * 0.74, 0.85);
+        }
+        updatePlayingHUD();
+        if ((state.speed <= 0.8 && state.airY <= 0 && state.finishTimer >= 0.7) || state.finishTimer >= 1.35) {
+          finishRun();
+        }
+        return;
+      }
+
       const st = getStats();
       state.bannerFlap = Math.max(0, state.bannerFlap - dt * 1.4);
       state.invuln = Math.max(0, state.invuln - dt);
@@ -2699,10 +2730,13 @@
         state.speed = Math.min(cap, state.speed + 26 * dt);
       } else {
         const effectiveDrag = state.airY > 4 ? st.dragPerSec * 0.25 : st.dragPerSec;
-        const riverCurrent = 0.65;
+        const riverCurrent = 0.25;
         state.speed += (riverCurrent + slopeAssist - effectiveDrag) * dt;
         if (state.speed > st.sledMaxSpeed) {
           state.speed = lerp(state.speed, st.sledMaxSpeed, dt * 1.6);
+        }
+        if (state.speed < 5 && state.airY <= 0) {
+          state.speed = Math.max(0, state.speed - 14 * dt);
         }
       }
 
@@ -2805,14 +2839,22 @@
         }
       }
 
-      // Goal celebration at 1500m (non-blocking — endless play continues!)
+      // Goal finish sequence at 1500m
       if (!state.goalCelebrated && state.distMeters >= 1500) {
         state.goalCelebrated = true;
+        state.goalFinishing = true;
+        state.finishTimer = 0;
+        state.boostTimer = 0;
+        state.distMeters = 1500;
+        state.runCoins += 150;
+        state.runGems += 3;
         save.map1Completed = true;
         persistSave();
         sfx.goal();
-        spawnConfettiBurst(90);
-        showBanner('¡MAPA 1 COMPLETADO!', 3.2);
+        spawnConfettiBurst(110);
+        showBanner('¡META 1500m! +150 🪙 +3 💎', 2.4);
+        updatePlayingHUD();
+        return;
       }
 
       // Milestone chime

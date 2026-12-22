@@ -8,7 +8,7 @@ Videojuego HTML5 autocontenido para jugar desde el navegador en **celular o PC**
 - **Menú inicial:** pulsa **▶ JUGAR** o desliza hacia arriba.
 
 ## Contenido del Mapa 1
-- **Recorrido hasta `1500 m` + modo infinito:** Pradera de Eucaliptos, Garganta de Piedra Roja, Valle Esmeralda y Río Dorado Infinito.
+- **Recorrido hasta la meta (`1500 m`):** Pradera de Eucaliptos, Garganta de Piedra Roja, Valle Esmeralda y Laguna de la Meta (al cruzar los `1500 m` frena suavemente con celebración y bono de monedas/gemas).
 - **Elementos del río:** corrientes rápidas, rampas de salto con bono *Tiempo en aire*, monedas, gemas, rocas y troncos esquivables (o saltables).
 - **Mejoras guardadas en el navegador (`localStorage`):** Liana (impulso inicial), Hoja (velocidad y menor fricción) e Ingresos (multiplicador de monedas).
 - **Audio procedural** con Web Audio API (sin archivos externos).
