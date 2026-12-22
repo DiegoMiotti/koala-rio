@@ -769,10 +769,10 @@
     /* Speedometer positioned safely ABOVE left steer button */
     .speedo {
       position: absolute;
-      left: 14px;
-      bottom: calc(108px + env(safe-area-inset-bottom));
-      width: 82px;
-      height: 82px;
+      left: 16px;
+      bottom: calc(146px + env(safe-area-inset-bottom));
+      width: 78px;
+      height: 78px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -815,7 +815,7 @@
       position: absolute;
       left: 0;
       right: 0;
-      bottom: max(14px, env(safe-area-inset-bottom));
+      bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
       padding: 0 14px;
       display: flex;
       justify-content: space-between;
@@ -825,14 +825,14 @@
 
     .steer-btn {
       pointer-events: auto;
-      width: 82px;
-      height: 82px;
-      border-radius: 24px;
+      width: 112px;
+      height: 102px;
+      border-radius: 28px;
       border: 3px solid rgba(255, 250, 235, 0.85);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(28, 74, 88, 0.42) 100%);
       backdrop-filter: blur(5px);
       color: #fff;
-      font-size: 34px;
+      font-size: 44px;
       line-height: 1;
       display: flex;
       align-items: center;
@@ -853,21 +853,22 @@
 
     @media (min-width: 720px) {
       .speedo {
-        width: 96px;
-        height: 96px;
-        left: 24px;
-        bottom: 122px;
+        width: 92px;
+        height: 92px;
+        left: 28px;
+        bottom: 150px;
       }
       .speedo-val {
         font-size: 26px;
       }
       .steer-controls {
-        padding: 0 24px;
-        bottom: 20px;
+        padding: 0 28px;
+        bottom: 28px;
       }
       .steer-btn {
-        width: 88px;
-        height: 88px;
+        width: 112px;
+        height: 104px;
+        font-size: 46px;
       }
       .progress-rail {
         right: 22px;
