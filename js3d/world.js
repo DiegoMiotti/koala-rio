@@ -176,7 +176,7 @@ export function createWaterMesh(spine) {
   for (let r = 0; r < rows; r++) {
     const n = spine[r];
     const pal = n.pal;
-    const stripe = Math.floor(Math.max(0, r) / 2) % 2 === 0;
+    const stripe = ((Math.floor(n.segIdx / 2) % 2) + 2) % 2 === 0;
     const wc = stripe ? pal.waterA : pal.waterB;
 
     for (let c = 0; c < cols; c++) {
@@ -309,7 +309,7 @@ export function createTerrainMesh(spine) {
     for (let r = 0; r < rows; r++) {
       const n = spine[r];
       const pal = n.pal;
-      const stripe = Math.floor(Math.max(0, r) / 2) % 2 === 0;
+      const stripe = ((Math.floor(n.segIdx / 2) % 2) + 2) % 2 === 0;
       const shore = stripe ? pal.shoreA : pal.shoreB;
       const grass = stripe ? pal.grassA : pal.grassB;
       const mtn = pal.mtnNear;
@@ -335,7 +335,7 @@ export function createTerrainMesh(spine) {
         } else {
           c = [lerp(mtn[0], mtnFar[0], 0.35), lerp(mtn[1], mtnFar[1], 0.35), lerp(mtn[2], mtnFar[2], 0.35)];
         }
-        const facetShade = 0.94 + hashNoise(r * 7 + p * 13, side) * 0.12;
+        const facetShade = 0.94 + hashNoise(n.segIdx * 7 + p * 13, side) * 0.12;
         colors[vi * 3] = clamp((c[0] / 255) * facetShade, 0, 1);
         colors[vi * 3 + 1] = clamp((c[1] / 255) * facetShade, 0, 1);
         colors[vi * 3 + 2] = clamp((c[2] / 255) * facetShade, 0, 1);
@@ -379,17 +379,20 @@ export function createTerrainMesh(spine) {
 // =========================================================================
 // ANIMATED BOOST RAPIDS STRIPS ON WATER
 // =========================================================================
-export function createBoostMeshes(track, spine) {
+export function createBoostMeshes(track, spine, segOffset = LEAD_SEGS) {
   const positionsSingle = [];
   const uvsSingle = [];
   const positionsDouble = [];
   const uvsDouble = [];
 
-  for (let i = 0; i < NUM_SEGS - 1; i++) {
+  for (let i = 0; i < track.length; i++) {
     const seg = track[i];
-    if (!seg.boosts || seg.boosts.length === 0) continue;
-    const n0 = spine[i + LEAD_SEGS];
-    const n1 = spine[i + 1 + LEAD_SEGS];
+    if (!seg || !seg.boosts || seg.boosts.length === 0) continue;
+    const sIdx = i + segOffset;
+    if (sIdx < 0 || sIdx + 1 >= spine.length) continue;
+    const n0 = spine[sIdx];
+    const n1 = spine[sIdx + 1];
+    const uvIdx = seg.idx ?? i;
     for (const b of seg.boosts) {
       const halfBW = b.w * 0.56 * n0.halfW;
       const cx0 = b.x * n0.halfW;
@@ -414,12 +417,12 @@ export function createBoostMeshes(track, spine) {
         p1L.x, p1L.y, p1L.z
       );
       uArr.push(
-        0, i,
-        1, i,
-        0, i + 1,
-        1, i,
-        1, i + 1,
-        0, i + 1
+        0, uvIdx,
+        1, uvIdx,
+        0, uvIdx + 1,
+        1, uvIdx,
+        1, uvIdx + 1,
+        0, uvIdx + 1
       );
     }
   }
@@ -485,9 +488,9 @@ export function createBoostMeshes(track, spine) {
 }
 
 // =========================================================================
-// ANIMATED 3D WHIRLPOOL VORTEXES (MAP 3: GLACIAR AUSTRAL)
+// ANIMATED 3D WHIRLPOOL VORTEXES (MAP 3 & INFINITE MODE)
 // =========================================================================
-export function createWhirlpoolMeshes(track, spine) {
+export function createWhirlpoolMeshes(track, spine, segOffset = LEAD_SEGS) {
   const group = new THREE.Group();
   const whirlMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -526,10 +529,12 @@ export function createWhirlpoolMeshes(track, spine) {
   const geo = new THREE.CircleGeometry(2.55, 24);
   geo.rotateX(-Math.PI / 2);
 
-  for (let i = 0; i < NUM_SEGS; i++) {
+  for (let i = 0; i < track.length; i++) {
     const seg = track[i];
-    if (!seg.hazards || seg.hazards.length === 0) continue;
-    const n = spine[i + LEAD_SEGS];
+    if (!seg || !seg.hazards || seg.hazards.length === 0) continue;
+    const sIdx = i + segOffset;
+    if (sIdx < 0 || sIdx >= spine.length) continue;
+    const n = spine[sIdx];
     for (const hz of seg.hazards) {
       if (hz.type === 'whirlpool' && hz.center) {
         const m = new THREE.Mesh(geo, whirlMat);

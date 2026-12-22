@@ -270,6 +270,17 @@ export const GLACIAR_BIOMES = [
   }
 ];
 
+export const INFINITE_BIOMES = [
+  ARROYO_BIOMES[0],  // 0m: Pradera de Eucaliptos
+  ARROYO_BIOMES[1],  // 450m: Garganta de Piedra Roja
+  MANGLAR_BIOMES[0], // 900m: Manglar Esmeralda
+  MANGLAR_BIOMES[2], // 1350m: Pantano de Luciérnagas
+  GLACIAR_BIOMES[1], // 1800m: Glaciar Azul
+  GLACIAR_BIOMES[2], // 2250m: Cañón de Cristal (Aurora)
+  ARROYO_BIOMES[2],  // 2700m: Valle Esmeralda
+  GLACIAR_BIOMES[3]  // 3150m: Lago Aurora
+];
+
 export const MAPS = [
   {
     id: 'arroyo',
@@ -287,7 +298,8 @@ export const MAPS = [
     unlockCost: 0,
     hazard: null,
     weather: null,
-    dockTheme: 'wood'
+    dockTheme: 'wood',
+    infinite: false
   },
   {
     id: 'manglar',
@@ -305,7 +317,8 @@ export const MAPS = [
     unlockCost: 12,
     hazard: null,
     weather: 'fireflies',
-    dockTheme: 'bamboo'
+    dockTheme: 'bamboo',
+    infinite: false
   },
   {
     id: 'glaciar',
@@ -323,7 +336,27 @@ export const MAPS = [
     unlockCost: 25,
     hazard: 'whirlpool',
     weather: 'snow',
-    dockTheme: 'frost'
+    dockTheme: 'frost',
+    infinite: false
+  },
+  {
+    id: 'infinito',
+    num: '∞',
+    name: 'Río Infinito',
+    shortName: 'RÍO INFINITO',
+    seed: 999999,
+    biomes: INFINITE_BIOMES,
+    legacyScenery: false,
+    obstacles: ['rock', 'log', 'croc', 'iceberg', 'snowlog'],
+    lowObstacle: 'log',
+    minObsGap: 12,
+    diffBoost: 0.1,
+    curveAmp: 4.5,
+    unlockCost: 0,
+    hazard: 'whirlpool',
+    weather: null,
+    dockTheme: 'wood',
+    infinite: true
   }
 ];
 
@@ -468,6 +501,7 @@ export function getMapById(id) {
 }
 
 export function isPrevMapDone(save, map) {
+  if (map.infinite) return true;
   const i = MAPS.indexOf(map);
   return i <= 0 || save.maps[MAPS[i - 1].id].done;
 }
@@ -480,19 +514,58 @@ export function getActiveLeafSkin(save) {
   return LEAF_SKINS.find((k) => k.id === save.leafSkin) || LEAF_SKINS[0];
 }
 
+// Rebalanced 3D speed curve: Lv 8 HOJA feels crisp, fast, and controllable (119 km/h vs old 159 km/h)
 export function getStats(save) {
   const lianaLv = save.levels.liana;
   const hojaLv = save.levels.hoja;
   const incLv = save.levels.ingresos;
   return {
-    launchMaxSpeed: 64 + (lianaLv - 1) * 7.5,
-    sledMaxSpeed: 96 + (hojaLv - 1) * 9,
-    dragPerSec: Math.max(1.35, 2.75 - (hojaLv - 1) * 0.20),
+    launchMaxSpeed: 60 + (lianaLv - 1) * 5.0,  // Lv1: 60 -> Lv8: 95 km/h
+    sledMaxSpeed: 84 + (hojaLv - 1) * 5.0,     // Lv1: 84 -> Lv8: 119 km/h
+    dragPerSec: Math.max(1.15, 2.55 - (hojaLv - 1) * 0.20),
     incomeMult: INCOME_MULT[incLv - 1]
   };
 }
 
+export const INFINITE_BIOME_SPAN = 450; // meters per biome zone in Infinite mode
+
+export function getInfiniteBiomePalette(meters) {
+  const m = Math.max(0, meters);
+  const list = INFINITE_BIOMES;
+  const zoneFloat = m / INFINITE_BIOME_SPAN;
+  const idx = Math.floor(zoneFloat) % list.length;
+  const nextIdx = (idx + 1) % list.length;
+  const within = m - Math.floor(zoneFloat) * INFINITE_BIOME_SPAN;
+  const fadeStart = INFINITE_BIOME_SPAN - 70;
+  const t = within > fadeStart ? clamp((within - fadeStart) / 70, 0, 1) : 0;
+  const a = list[idx];
+  const b = list[nextIdx];
+  return {
+    name: t > 0.5 ? b.name : a.name,
+    scenery: t > 0.5 ? b.scenery : a.scenery,
+    skyTop: lerpColor(a.skyTop, b.skyTop, t),
+    skyBot: lerpColor(a.skyBot, b.skyBot, t),
+    fog: lerpColor(a.fog, b.fog, t),
+    sun: lerpColor(a.sun, b.sun, t),
+    mtnFar: lerpColor(a.mtnFar, b.mtnFar, t),
+    mtnNear: lerpColor(a.mtnNear, b.mtnNear, t),
+    grassA: lerpColor(a.grassA, b.grassA, t),
+    grassB: lerpColor(a.grassB, b.grassB, t),
+    shoreA: lerpColor(a.shoreA, b.shoreA, t),
+    shoreB: lerpColor(a.shoreB, b.shoreB, t),
+    waterA: lerpColor(a.waterA, b.waterA, t),
+    waterB: lerpColor(a.waterB, b.waterB, t),
+    cliffHeight: lerp(a.cliffHeight, b.cliffHeight, t),
+    aurora: lerp(a.aurora || 0, b.aurora || 0, t),
+    ambientNight: lerp(a.ambientNight || 0, b.ambientNight || 0, t)
+  };
+}
+
 export function biomeAt(map, meters) {
+  if (map.infinite) {
+    const idx = Math.floor(Math.max(0, meters) / INFINITE_BIOME_SPAN) % INFINITE_BIOMES.length;
+    return INFINITE_BIOMES[idx];
+  }
   let b = map.biomes[0];
   for (const cand of map.biomes) {
     if (meters >= cand.start) b = cand;
@@ -501,6 +574,7 @@ export function biomeAt(map, meters) {
 }
 
 export function getBiomePalette(map, meters) {
+  if (map.infinite) return getInfiniteBiomePalette(meters);
   const list = map.biomes;
   let a = list[0];
   let b = list[0];

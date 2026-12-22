@@ -719,15 +719,15 @@ function createBannerTexture(label, isGoal, isStart, mapId) {
     ctx.fillText(label || 'META 1500m', 320, 66);
   } else {
     const bg = isStart
-      ? (mapId === 'manglar' ? '#1e9e68' : (mapId === 'glaciar' ? '#2c78d4' : '#2ca8f0'))
-      : (mapId === 'glaciar' ? '#466a94' : '#a86634');
+      ? (mapId === 'manglar' ? '#1e9e68' : (mapId === 'glaciar' ? '#2c78d4' : (mapId === 'infinito' ? '#7b3de6' : '#2ca8f0')))
+      : (mapId === 'glaciar' ? '#466a94' : (mapId === 'infinito' ? '#6d35cc' : '#a86634'));
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 640, 128);
     ctx.strokeStyle = isStart ? '#fff5cc' : '#3a2210';
     ctx.lineWidth = 10;
     ctx.strokeRect(8, 8, 624, 112);
     ctx.fillStyle = '#fffaf0';
-    ctx.font = isStart ? '900 38px sans-serif' : '900 54px sans-serif';
+    ctx.font = isStart ? '900 38px sans-serif' : '900 46px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label || 'SALIDA', 320, 66);
@@ -738,7 +738,7 @@ function createBannerTexture(label, isGoal, isStart, mapId) {
   return tex;
 }
 
-export function buildArches(track, spine, map) {
+export function buildArches(track, spine, map, segOffset = LEAD_SEGS) {
   const group = new THREE.Group();
   const postHex = map.id === 'glaciar' ? '#5e768f' : (map.id === 'manglar' ? '#587836' : '#784822');
   const postMat = mat(postHex, { roughness: 0.85, flatShading: true });
@@ -746,12 +746,13 @@ export function buildArches(track, spine, map) {
     ? [0x62f4ff, 0xffffff, 0x9b7eff, 0x42d6ff, 0xd8f8ff]
     : [0xff5252, 0xffd23f, 0x38d968, 0x38c8ff, 0xff7eb6];
 
-  for (let i = 0; i < NUM_SEGS; i++) {
-    const arch = track[i].arch;
+  for (let i = 0; i < track.length; i++) {
+    const seg = track[i];
+    const arch = seg && seg.arch;
     if (!arch) continue;
     const isGoal = arch.type === 'goal';
     const isStart = arch.type === 'start';
-    const spineIdx = Math.min(spine.length - 1, i + (isStart ? 3 : 0) + LEAD_SEGS);
+    const spineIdx = Math.min(spine.length - 1, Math.max(0, i + (isStart ? 3 : 0) + segOffset));
     const n = spine[spineIdx];
     const spanHalf = isGoal ? n.halfW * 0.72 : n.halfW * 1.14;
     const height = isGoal ? 10.2 : 9.0;
@@ -805,7 +806,7 @@ export function buildArches(track, spine, map) {
 // =========================================================================
 // RIVER ITEMS (ALL 5 OBSTACLE TYPES + RAMPS, COINS, GEMS, POWER-UPS)
 // =========================================================================
-export function buildRiverItems(track, spine) {
+export function buildRiverItems(track, spine, segOffset = LEAD_SEGS) {
   const group = new THREE.Group();
   const entries = [];
 
@@ -869,10 +870,13 @@ export function buildRiverItems(track, spine) {
   const shieldOrbMat = mat('#42f0ff', { roughness: 0.1, transparent: true, opacity: 0.42, emissive: 0x16a8cc, emissiveIntensity: 0.45 });
   const shieldCoreMat = mat('#ffffff', { roughness: 0.2, emissive: 0x72f8ff, emissiveIntensity: 0.6 });
 
-  for (let i = 0; i < NUM_SEGS; i++) {
+  for (let i = 0; i < track.length; i++) {
     const seg = track[i];
-    if (!seg.items || seg.items.length === 0) continue;
-    const n = spine[i + LEAD_SEGS];
+    if (!seg || !seg.items || seg.items.length === 0) continue;
+    const sIdx = i + segOffset;
+    if (sIdx < 0 || sIdx >= spine.length) continue;
+    const n = spine[sIdx];
+    const realSegIdx = seg.idx ?? i;
 
     for (const it of seg.items) {
       let mesh;
@@ -1029,7 +1033,7 @@ export function buildRiverItems(track, spine) {
       mesh.rotation.y = -n.yaw;
       mesh.visible = false;
       group.add(mesh);
-      entries.push({ segIdx: i, item: it, mesh, node: n, phase: (i * 0.73 + it.x * 2.1) });
+      entries.push({ segIdx: realSegIdx, item: it, mesh, node: n, phase: (realSegIdx * 0.73 + it.x * 2.1) });
     }
   }
 
@@ -1037,9 +1041,13 @@ export function buildRiverItems(track, spine) {
 }
 
 // =========================================================================
-// BATCHED INSTANCED SCENERY FOR ALL 3 MAPS (ALL 14 PROP TYPES!)
+// BATCHED INSTANCED SCENERY FOR ALL MAPS + INFINITE CHUNKS
 // =========================================================================
-export function buildSceneryInstances(track, spine, map) {
+export function buildSceneryInstances(track, spine, map, opts = {}) {
+  const segOffset = opts.segOffset ?? LEAD_SEGS;
+  const includeUpstream = opts.includeUpstream ?? true;
+  const startIdx = opts.startIdx ?? 2;
+  const endIdx = opts.endIdx ?? Math.max(0, track.length - 10);
   const group = new THREE.Group();
 
   const buckets = {
@@ -1177,58 +1185,65 @@ export function buildSceneryInstances(track, spine, map) {
   }
 
   // Upstream Hub backdrop tailored per map so switching maps in Hub transforms the entire 3D world!
-  for (let u = 1; u <= LEAD_SEGS - 4; u++) {
-    const n = spine[LEAD_SEGS - u];
-    const pal = n.pal;
-    for (const side of [-1, 1]) {
-      const hash = Math.abs(Math.sin(u * 19.3 + side * 7.1));
-      const latRatio = 1.48 + hash * 1.15;
-      const groundY = n.pos.y + getBankRelativeY(latRatio, n.segIdx, side, pal.cliffHeight);
-      const basePos = new THREE.Vector3(
-        n.pos.x + n.right.x * (side * latRatio * n.halfW),
-        groundY - 0.12,
-        n.pos.z + n.right.z * (side * latRatio * n.halfW)
-      );
-      const scVal = 0.88 + ((u * 3 + (side > 0 ? 1 : 0)) % 5) * 0.11;
-      const randRot = (u * 1.6 + side * 2.1) % (Math.PI * 2);
+  if (includeUpstream) {
+    for (let u = 1; u <= LEAD_SEGS - 4; u++) {
+      const n = spine[LEAD_SEGS - u];
+      if (!n) continue;
+      const pal = n.pal;
+      for (const side of [-1, 1]) {
+        const hash = Math.abs(Math.sin(u * 19.3 + side * 7.1));
+        const latRatio = 1.48 + hash * 1.15;
+        const groundY = n.pos.y + getBankRelativeY(latRatio, n.segIdx, side, pal.cliffHeight);
+        const basePos = new THREE.Vector3(
+          n.pos.x + n.right.x * (side * latRatio * n.halfW),
+          groundY - 0.12,
+          n.pos.z + n.right.z * (side * latRatio * n.halfW)
+        );
+        const scVal = 0.88 + ((u * 3 + (side > 0 ? 1 : 0)) % 5) * 0.11;
+        const randRot = (u * 1.6 + side * 2.1) % (Math.PI * 2);
 
-      if (map.id === 'arroyo') {
-        if (u % 3 === 1) emitProp('eucalyptus', basePos, n, side, scVal, randRot);
-        else if (u % 5 === 0) emitProp(side === -1 ? 'blossomPink' : 'blossomAmber', basePos, n, side, scVal, randRot);
-      } else if (map.id === 'manglar') {
-        if (u % 3 === 1) emitProp('mangrove', basePos, n, side, scVal, randRot);
-        else if (u % 4 === 2) emitProp('palm', basePos, n, side, scVal, randRot);
-        if (u % 2 === 0) {
-          const fy = n.pos.y + getBankRelativeY(1.18, n.segIdx, side, pal.cliffHeight);
-          const fPos = new THREE.Vector3(n.pos.x + n.right.x * (side * 1.18 * n.halfW), fy - 0.1, n.pos.z + n.right.z * (side * 1.18 * n.halfW));
-          emitProp('fern', fPos, n, side, 0.9, randRot);
+        if (map.id === 'arroyo' || map.id === 'infinito') {
+          if (u % 3 === 1) emitProp('eucalyptus', basePos, n, side, scVal, randRot);
+          else if (u % 5 === 0) emitProp(side === -1 ? 'blossomPink' : 'blossomAmber', basePos, n, side, scVal, randRot);
+          else if (map.id === 'infinito' && u % 7 === 0) emitProp('iceCrystal', basePos, n, side, scVal * 0.85, randRot);
+        } else if (map.id === 'manglar') {
+          if (u % 3 === 1) emitProp('mangrove', basePos, n, side, scVal, randRot);
+          else if (u % 4 === 2) emitProp('palm', basePos, n, side, scVal, randRot);
+          if (u % 2 === 0) {
+            const fy = n.pos.y + getBankRelativeY(1.18, n.segIdx, side, pal.cliffHeight);
+            const fPos = new THREE.Vector3(n.pos.x + n.right.x * (side * 1.18 * n.halfW), fy - 0.1, n.pos.z + n.right.z * (side * 1.18 * n.halfW));
+            emitProp('fern', fPos, n, side, 0.9, randRot);
+          }
+        } else if (map.id === 'glaciar') {
+          if (u % 3 === 1) emitProp('snowpine', basePos, n, side, scVal, randRot);
+          else if (u % 4 === 2) emitProp('iceCrystal', basePos, n, side, scVal * 0.9, randRot);
+          else if (u === 5 && side === 1) emitProp('igloo', basePos, n, side, 0.95, randRot);
         }
-      } else if (map.id === 'glaciar') {
-        if (u % 3 === 1) emitProp('snowpine', basePos, n, side, scVal, randRot);
-        else if (u % 4 === 2) emitProp('iceCrystal', basePos, n, side, scVal * 0.9, randRot);
-        else if (u === 5 && side === 1) emitProp('igloo', basePos, n, side, 0.95, randRot);
-      }
 
-      if (u >= 3 && u % 4 === 0) {
-        const shoreY = n.pos.y + getBankRelativeY(1.25, n.segIdx, side, pal.cliffHeight);
-        const lPos = new THREE.Vector3(n.pos.x + n.right.x * (side * 1.25 * n.halfW), shoreY - 0.1, n.pos.z + n.right.z * (side * 1.25 * n.halfW));
-        emitProp('lantern', lPos, n, side, 1, 0);
-      }
-      if (map.id !== 'glaciar' && u >= 2 && u % 2 === 0) {
-        const rY = n.pos.y + getBankRelativeY(1.12, n.segIdx, side, pal.cliffHeight);
-        const rPos = new THREE.Vector3(n.pos.x + n.right.x * (side * 1.12 * n.halfW), rY - 0.1, n.pos.z + n.right.z * (side * 1.12 * n.halfW));
-        emitProp('reeds', rPos, n, side, 0.95, randRot);
+        if (u >= 3 && u % 4 === 0) {
+          const shoreY = n.pos.y + getBankRelativeY(1.25, n.segIdx, side, pal.cliffHeight);
+          const lPos = new THREE.Vector3(n.pos.x + n.right.x * (side * 1.25 * n.halfW), shoreY - 0.1, n.pos.z + n.right.z * (side * 1.25 * n.halfW));
+          emitProp('lantern', lPos, n, side, 1, 0);
+        }
+        if (map.id !== 'glaciar' && u >= 2 && u % 2 === 0) {
+          const rY = n.pos.y + getBankRelativeY(1.12, n.segIdx, side, pal.cliffHeight);
+          const rPos = new THREE.Vector3(n.pos.x + n.right.x * (side * 1.12 * n.halfW), rY - 0.1, n.pos.z + n.right.z * (side * 1.12 * n.halfW));
+          emitProp('reeds', rPos, n, side, 0.95, randRot);
+        }
       }
     }
   }
 
-  for (let i = 2; i < NUM_SEGS - 10; i++) {
+  for (let i = startIdx; i < endIdx; i++) {
     const seg = track[i];
-    if (!seg.scenery || seg.scenery.length === 0) continue;
-    const n = spine[i + LEAD_SEGS];
+    if (!seg || !seg.scenery || seg.scenery.length === 0) continue;
+    const sIdx = i + segOffset;
+    if (sIdx < 0 || sIdx >= spine.length) continue;
+    const n = spine[sIdx];
     const pal = n.pal;
-    for (let sIdx = 0; sIdx < seg.scenery.length; sIdx++) {
-      const sc = seg.scenery[sIdx];
+    const realIdx = seg.idx ?? i;
+    for (let scIdx = 0; scIdx < seg.scenery.length; scIdx++) {
+      const sc = seg.scenery[scIdx];
       const side = sc.x >= 0 ? 1 : -1;
       const absX = Math.abs(sc.x);
       const groundY = n.pos.y + getBankRelativeY(absX, n.segIdx, side, pal.cliffHeight);
@@ -1237,7 +1252,7 @@ export function buildSceneryInstances(track, spine, map) {
         groundY - 0.12,
         n.pos.z + n.right.z * (sc.x * n.halfW)
       );
-      const randRot = ((i * 1.37 + sIdx * 2.91) % (Math.PI * 2));
+      const randRot = ((realIdx * 1.37 + scIdx * 2.91) % (Math.PI * 2));
       emitProp(sc.type, basePos, n, side, sc.s || 1, randRot);
     }
   }

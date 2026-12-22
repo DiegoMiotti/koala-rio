@@ -30,6 +30,7 @@ import {
 } from './game-data.js';
 import {
   AIR_Y_SCALE,
+  LEAD_SEGS,
   disposeObject3D,
   buildRiverSpine,
   sampleSpine,
@@ -49,6 +50,11 @@ import {
   buildRiverItems,
   buildSceneryInstances
 } from './models.js';
+import {
+  InfiniteRiverManager,
+  getInfiniteDifficultyTier,
+  getInfiniteWeatherAt
+} from './infinite.js';
 
 // =========================================================================
 // DOM REFERENCES
@@ -120,7 +126,11 @@ const el = {
   missionTracker: document.getElementById('missionTracker'),
   distanceReadout: document.getElementById('distanceReadout'),
   biomePill: document.getElementById('biomePill'),
+  infiniteHudRow: document.getElementById('infiniteHudRow'),
+  livesReadout: document.getElementById('livesReadout'),
+  tierReadout: document.getElementById('tierReadout'),
   eventBanner: document.getElementById('eventBanner'),
+  progressRail: document.getElementById('progressRail'),
   progressFill: document.getElementById('progressFill'),
   progressMarker: document.getElementById('progressMarker'),
   speedoVal: document.getElementById('speedoVal'),
@@ -166,13 +176,18 @@ function curMap() {
   return getMapById(save.selectedMap);
 }
 
+function isInfinite() {
+  return Boolean(curMap().infinite);
+}
+
 function saveProgress() {
   if (state.sandboxMode) return; // Never overwrite real localStorage during sandbox preview!
   persistSave(save);
 }
 
-let track = buildTrack(curMap());
-let spine = buildRiverSpine(track, curMap());
+let track = null;
+let spine = null;
+let infRiver = null;
 
 const state = {
   mode: 'hub', // 'hub' | 'launch' | 'playing' | 'summary'
@@ -210,6 +225,12 @@ const state = {
   goalCelebrated: false,
   goalFinishing: false,
   finishTimer: 0,
+
+  // Infinite survival mode
+  lives: 3,
+  infTier: 1,
+  lastInfMilestone: 0,
+  activeWeather: null,
 
   // Run counters
   runCoins: 0,
@@ -315,12 +336,32 @@ let dockSlingshot = null;
 let riverItems = null;
 let playerRig = null;
 
+function getTrackSeg(segIdx) {
+  if (isInfinite() && infRiver) return infRiver.getSeg(segIdx);
+  if (!track) return null;
+  return track[clampInt(segIdx, 0, NUM_SEGS - 1)] || null;
+}
+
+function sampleActiveSpine(segFloat, out = null) {
+  if (isInfinite() && infRiver) return infRiver.sampleSpine(segFloat, out);
+  return sampleSpine(spine, segFloat, out);
+}
+
+function getDockSpineArray() {
+  if (!isInfinite() || !infRiver) return spine;
+  const arr = [];
+  for (let idx = -LEAD_SEGS; idx <= 6; idx++) {
+    arr.push(infRiver.nodes.get(idx) || infRiver.nodes.get(0));
+  }
+  return arr;
+}
+
 function rebuildDockAndSlingshot() {
   if (dockSlingshot && worldGroup) {
     worldGroup.remove(dockSlingshot.group);
     disposeObject3D(dockSlingshot.group);
   }
-  dockSlingshot = createDockAndSlingshot(spine, curMap(), save.levels.liana, save.levels.ingresos);
+  dockSlingshot = createDockAndSlingshot(getDockSpineArray(), curMap(), save.levels.liana, save.levels.ingresos);
   if (worldGroup) worldGroup.add(dockSlingshot.group);
 }
 
@@ -348,45 +389,68 @@ function snapAtmosphereToCurrent() {
 
 function rebuildMapWorld() {
   const map = curMap();
+  if (infRiver) {
+    infRiver.dispose();
+    infRiver = null;
+  }
   if (worldGroup) {
     scene.remove(worldGroup);
     disposeObject3D(worldGroup);
   }
 
-  track = buildTrack(map);
-  spine = buildRiverSpine(track, map);
-
   worldGroup = new THREE.Group();
   scene.add(worldGroup);
 
-  clouds = createClouds(spine);
-  worldGroup.add(clouds);
+  if (map.infinite) {
+    track = null;
+    spine = null;
+    water = null;
+    boosts = null;
+    whirlpools = null;
+    clouds = null;
+    riverItems = null;
 
-  water = createWaterMesh(spine);
-  worldGroup.add(water.mesh);
+    const freshSeed = ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+    infRiver = new InfiniteRiverManager(worldGroup, map, freshSeed);
+    dockSlingshot = createDockAndSlingshot(getDockSpineArray(), map, save.levels.liana, save.levels.ingresos);
+    worldGroup.add(dockSlingshot.group);
+    state.activeWeather = getInfiniteWeatherAt(0);
+    weather.setMode(state.activeWeather);
+  } else {
+    track = buildTrack(map);
+    spine = buildRiverSpine(track, map);
 
-  const terrainMesh = createTerrainMesh(spine);
-  worldGroup.add(terrainMesh);
+    clouds = createClouds(spine);
+    worldGroup.add(clouds);
 
-  boosts = createBoostMeshes(track, spine);
-  worldGroup.add(boosts.group);
+    water = createWaterMesh(spine);
+    worldGroup.add(water.mesh);
 
-  whirlpools = createWhirlpoolMeshes(track, spine);
-  worldGroup.add(whirlpools.group);
+    const terrainMesh = createTerrainMesh(spine);
+    worldGroup.add(terrainMesh);
 
-  const archesGroup = buildArches(track, spine, map);
-  worldGroup.add(archesGroup);
+    boosts = createBoostMeshes(track, spine);
+    worldGroup.add(boosts.group);
 
-  const sceneryGroup = buildSceneryInstances(track, spine, map);
-  worldGroup.add(sceneryGroup);
+    whirlpools = createWhirlpoolMeshes(track, spine);
+    worldGroup.add(whirlpools.group);
 
-  dockSlingshot = createDockAndSlingshot(spine, map, save.levels.liana, save.levels.ingresos);
-  worldGroup.add(dockSlingshot.group);
+    const archesGroup = buildArches(track, spine, map);
+    worldGroup.add(archesGroup);
 
-  riverItems = buildRiverItems(track, spine);
-  worldGroup.add(riverItems.group);
+    const sceneryGroup = buildSceneryInstances(track, spine, map);
+    worldGroup.add(sceneryGroup);
 
-  weather.setMode(map.weather);
+    dockSlingshot = createDockAndSlingshot(spine, map, save.levels.liana, save.levels.ingresos);
+    worldGroup.add(dockSlingshot.group);
+
+    riverItems = buildRiverItems(track, spine);
+    worldGroup.add(riverItems.group);
+
+    state.activeWeather = map.weather;
+    weather.setMode(state.activeWeather);
+  }
+
   snapAtmosphereToCurrent();
 }
 
@@ -522,8 +586,10 @@ function syncHubUI() {
 
   el.mapName.textContent = `MAPA ${map.num} · ${map.shortName}`;
   el.mapBadge.classList.toggle('locked', !mp.unlocked);
-  el.mapCheck.classList.toggle('hidden', !mp.done);
-  el.hubRecord.textContent = `Récord: ${mp.best} m · Meta: 1500 m`;
+  el.mapCheck.classList.toggle('hidden', map.infinite || !mp.done);
+  el.hubRecord.textContent = map.infinite
+    ? `Récord infinito: ${mp.best} m · Sin meta`
+    : `Récord: ${mp.best} m · Meta: 1500 m`;
 
   if (mp.unlocked) {
     el.mapLockNote.classList.add('hidden');
@@ -594,7 +660,7 @@ function buyUpgrade(key) {
     else if (save.levels.liana === 6) spawnFloatingText('💎 ¡LIANA ENCANTADA!', '#62f8ff');
   } else if (key === 'ingresos') {
     rebuildDockAndSlingshot();
-    const n0 = sampleSpine(spine, 0);
+    const n0 = sampleActiveSpine(0);
     const chestPos = n0.pos.clone().addScaledVector(n0.right, -n0.halfW * 0.72).add(new THREE.Vector3(0, 1.1, 0));
     particles.spawnSparkle(chestPos, 0xffd23f, 22);
     if (save.levels.ingresos === 3) spawnFloatingText('🪙 ¡COFRE EN EL MUELLE!', '#ffe066');
@@ -830,13 +896,18 @@ function clearInputs() {
 
 function resetRunState() {
   const map = curMap();
-  track = buildTrack(map);
-  if (riverItems && worldGroup) {
-    worldGroup.remove(riverItems.group);
-    disposeObject3D(riverItems.group);
+  if (map.infinite) {
+    // Generate a brand-new procedural river with fresh seed on every Infinite run!
+    rebuildMapWorld();
+  } else {
+    track = buildTrack(map);
+    if (riverItems && worldGroup) {
+      worldGroup.remove(riverItems.group);
+      disposeObject3D(riverItems.group);
+    }
+    riverItems = buildRiverItems(track, spine);
+    if (worldGroup) worldGroup.add(riverItems.group);
   }
-  riverItems = buildRiverItems(track, spine);
-  if (worldGroup) worldGroup.add(riverItems.group);
 
   state.posZ = 0;
   state.playerX = 0;
@@ -861,6 +932,9 @@ function resetRunState() {
   state.goalCelebrated = false;
   state.goalFinishing = false;
   state.finishTimer = 0;
+  state.lives = 3;
+  state.infTier = 1;
+  state.lastInfMilestone = 0;
   state.runCoins = 0;
   state.runGems = 0;
   state.runAirBonus = 0;
@@ -914,6 +988,10 @@ function setMode(next) {
     state.hasShield = false;
     state.magnetTimer = 0;
     state.whirlpoolTimer = 0;
+    if (isInfinite() && infRiver) {
+      // Ensure chunk 0 & upstream are fresh when returning to Hub after a long infinite run
+      rebuildMapWorld();
+    }
     syncHubUI();
   } else if (next === 'launch') {
     resetRunState();
@@ -942,7 +1020,7 @@ function fireLaunch() {
   const st = getStats(save);
   const perfect = power >= 0.92;
   state.perfectLaunch = perfect;
-  state.speed = st.launchMaxSpeed * (0.45 + 0.55 * power) + (perfect ? 12 : 0);
+  state.speed = st.launchMaxSpeed * (0.48 + 0.52 * power) + (perfect ? 8 : 0);
   state.maxRunSpeed = Math.max(state.maxRunSpeed, state.speed);
   state.isPulling = false;
   state.pullPointerId = null;
@@ -952,18 +1030,19 @@ function fireLaunch() {
 
   sfx.launch(perfect);
   setMode('playing');
-  showBanner(perfect ? '¡IMPULSO PERFECTO!' : '¡A DESLIZARSE!', 1.6);
+  showBanner(perfect ? '¡IMPULSO PERFECTO!' : (isInfinite() ? '¡RÍO INFINITO!' : '¡A DESLIZARSE!'), 1.6);
 
-  const sp = sampleSpine(spine, 0);
+  const sp = sampleActiveSpine(0);
   particles.spawnSplash(playerRig.root.position, sp.forward, sp.right, 22, 1.35);
 }
 
 function finishRun() {
   const map = curMap();
   const mp = save.maps[map.id];
-  const dist = state.goalCelebrated ? 1500 : Math.floor(state.distMeters);
+  const inf = Boolean(map.infinite);
+  const dist = (!inf && state.goalCelebrated) ? 1500 : Math.floor(state.distMeters);
   const isNewRecord = dist > mp.best;
-  const reachedGoal = state.goalCelebrated || dist >= 1500;
+  const reachedGoal = !inf && (state.goalCelebrated || dist >= 1500);
   const st = getStats(save);
   const totalCoins = Math.round((state.runCoins + state.runAirBonus) * st.incomeMult);
   checkMissions();
@@ -984,8 +1063,13 @@ function finishRun() {
   el.playingHud.classList.add('hidden');
   el.summaryModal.classList.remove('hidden');
 
-  el.summaryTitle.textContent = reachedGoal ? `¡MAPA ${map.num} COMPLETADO!` : '¡GRAN DESCENSO!';
-  el.summaryTitle.classList.toggle('win', reachedGoal);
+  if (inf) {
+    el.summaryTitle.textContent = dist >= 1500 ? `¡LEYENDA DEL RÍO (NV ${state.infTier})!` : '¡FIN DEL RÍO INFINITO!';
+    el.summaryTitle.classList.toggle('win', isNewRecord || dist >= 1000);
+  } else {
+    el.summaryTitle.textContent = reachedGoal ? `¡MAPA ${map.num} COMPLETADO!` : '¡GRAN DESCENSO!';
+    el.summaryTitle.classList.toggle('win', reachedGoal);
+  }
   el.newRecordPill.classList.toggle('hidden', !isNewRecord);
   el.sumDist.textContent = `${dist} m`;
   el.sumBest.textContent = `${mp.best} m`;
@@ -1033,20 +1117,34 @@ function updateLaunchHUD() {
 }
 
 function updatePlayingHUD() {
+  const inf = isInfinite();
   const dist = Math.floor(state.distMeters);
   el.distanceReadout.textContent = `${dist} m`;
   el.runCoins.textContent = String(state.runCoins + state.runAirBonus);
   el.runGems.textContent = String(state.runGems);
   el.biomePill.textContent = getBiomePalette(curMap(), dist).name;
 
-  const prog = clamp((dist / 1500) * 100, 0, 100);
-  el.progressFill.style.height = `${prog}%`;
-  el.progressMarker.style.bottom = `${prog}%`;
+  if (el.progressRail) el.progressRail.classList.toggle('hidden', inf);
+  if (el.infiniteHudRow) {
+    el.infiniteHudRow.classList.toggle('hidden', !inf);
+    if (inf) {
+      const full = '🍃'.repeat(Math.max(0, state.lives));
+      const empty = '🖤'.repeat(Math.max(0, 3 - state.lives));
+      el.livesReadout.textContent = full + empty;
+      el.tierReadout.textContent = `NV ${state.infTier}`;
+    }
+  }
+
+  if (!inf) {
+    const prog = clamp((dist / 1500) * 100, 0, 100);
+    el.progressFill.style.height = `${prog}%`;
+    el.progressMarker.style.bottom = `${prog}%`;
+  }
 
   const spd = Math.round(state.speed);
   el.speedoVal.textContent = String(spd);
   const maxArc = 193;
-  const frac = clamp(state.speed / 150, 0, 1);
+  const frac = clamp(state.speed / 145, 0, 1);
   el.speedoArc.setAttribute('stroke-dasharray', `${(maxArc * frac).toFixed(1)} 260`);
   el.speedoArc.setAttribute('stroke', state.doubleBoostTimer > 0 ? '#ffae33' : (state.boostTimer > 0 ? '#ffe14f' : '#2cf0ff'));
 
@@ -1350,24 +1448,29 @@ function updateGame(dt) {
   state.shake = Math.max(0, state.shake - dt * 28);
   state.squash = lerp(state.squash, 1, Math.min(1, dt * 11));
 
-  const segIdx = clampInt(Math.floor(state.posZ / SEG_LEN), 0, NUM_SEGS - 1);
-  const seg = track[segIdx];
-  const nextSeg = track[Math.min(NUM_SEGS - 1, segIdx + 1)];
+  const inf = isInfinite();
+  const segIdx = inf ? Math.max(0, Math.floor(state.posZ / SEG_LEN)) : clampInt(Math.floor(state.posZ / SEG_LEN), 0, NUM_SEGS - 1);
+  if (inf && infRiver) {
+    infRiver.updateStreaming(segIdx);
+  }
+  const seg = getTrackSeg(segIdx);
+  const nextSeg = getTrackSeg(segIdx + 1) || seg;
+  if (!seg) return;
 
   const moveL = state.leftPointers.size > 0 || state.keyLeft ? 1 : 0;
   const moveR = state.rightPointers.size > 0 || state.keyRight ? 1 : 0;
   const inputX = moveR - moveL;
 
-  const steerPower = state.airY > 4 ? 2.15 : 2.95;
-  state.steerVel = lerp(state.steerVel, inputX * steerPower, Math.min(1, dt * 11));
+  const steerPower = state.airY > 4 ? 2.25 : 3.15;
+  state.steerVel = lerp(state.steerVel, inputX * steerPower, Math.min(1, dt * 11.5));
 
-  const curvePull = seg.curve * (state.speed / 120) * (state.airY > 4 ? 0.14 : 0.24);
+  const curvePull = seg.curve * (state.speed / 120) * (state.airY > 4 ? 0.14 : 0.23);
   state.playerX += (state.steerVel - curvePull) * dt;
 
   if (Math.abs(state.playerX) > 0.94) {
     state.playerX = clamp(state.playerX, -1.04, 1.04);
     if (Math.abs(state.playerX) > 0.99 && state.airY <= 4) {
-      state.speed = Math.max(0, state.speed - 9 * dt);
+      state.speed = Math.max(inf ? 28 : 0, state.speed - 8 * dt);
     }
   }
 
@@ -1375,14 +1478,26 @@ function updateGame(dt) {
   const slopeAssist = clamp(-slope * 0.42, -0.35, 1.05);
 
   if (state.doubleBoostTimer > 0) {
-    state.speed = Math.min(st.sledMaxSpeed + 42, state.speed + 34 * dt);
+    state.speed = Math.min(st.sledMaxSpeed + 26, state.speed + 26 * dt);
   } else if (state.boostTimer > 0) {
-    state.speed = Math.min(st.sledMaxSpeed + 30, state.speed + 26 * dt);
+    state.speed = Math.min(st.sledMaxSpeed + 18, state.speed + 20 * dt);
+  } else if (inf) {
+    // Infinite mode: continuous accelerating river current that grows with distance (stays controllable!)
+    const cruiseTarget = Math.min(st.sledMaxSpeed * 0.94, 56 + state.distMeters * 0.015);
+    if (state.speed < cruiseTarget) {
+      state.speed = Math.min(cruiseTarget, state.speed + (15 + slopeAssist * 4) * dt);
+    } else {
+      const gentleDrag = state.airY > 4 ? st.dragPerSec * 0.25 : st.dragPerSec * 0.65;
+      state.speed = Math.max(cruiseTarget, state.speed + (slopeAssist - gentleDrag) * dt);
+    }
+    if (state.speed > st.sledMaxSpeed) {
+      state.speed = lerp(state.speed, st.sledMaxSpeed, dt * 1.8);
+    }
   } else {
     const effectiveDrag = state.airY > 4 ? st.dragPerSec * 0.25 : st.dragPerSec;
     state.speed += (0.25 + slopeAssist - effectiveDrag) * dt;
     if (state.speed > st.sledMaxSpeed) {
-      state.speed = lerp(state.speed, st.sledMaxSpeed, dt * 1.6);
+      state.speed = lerp(state.speed, st.sledMaxSpeed, dt * 1.8);
     }
     if (state.speed < 5 && state.airY <= 0) {
       state.speed = Math.max(0, state.speed - 14 * dt);
@@ -1395,13 +1510,16 @@ function updateGame(dt) {
   const dz = state.speed * SPEED_TO_MPS * WORLD_PER_METER * dt;
   state.posZ += dz;
   state.distMeters = state.posZ / WORLD_PER_METER;
+  if (inf) {
+    state.infTier = getInfiniteDifficultyTier(state.distMeters);
+  }
 
   if (state.airY <= 4 && state.speed > 14) {
     state.splashAccum += dt * (state.speed > 80 ? 22 : 12);
     if (state.splashAccum >= 1) {
       const cnt = Math.min(4, Math.floor(state.splashAccum));
       state.splashAccum -= cnt;
-      const sp = sampleSpine(spine, state.posZ / SEG_LEN);
+      const sp = sampleActiveSpine(state.posZ / SEG_LEN);
       particles.spawnSplash(playerRig.root.position, sp.forward, sp.right, cnt, state.speed > 80 ? 0.95 : 0.65);
     }
   }
@@ -1424,19 +1542,23 @@ function updateGame(dt) {
       sfx.splash();
       spawnFloatingText(`+${bonus} 🪙 AIRE`, '#ffe66d');
       showBanner(`¡Aterrizaje! +${bonus} 🪙`, 1.1);
-      const sp = sampleSpine(spine, state.posZ / SEG_LEN);
+      const sp = sampleActiveSpine(state.posZ / SEG_LEN);
       particles.spawnSplash(playerRig.root.position, sp.forward, sp.right, 16, 1.3);
       state.airTime = 0;
     }
   }
 
-  const playerSegIdx = clampInt(Math.floor((state.posZ + 40) / SEG_LEN), 0, NUM_SEGS - 1);
+  const playerSegIdx = inf
+    ? Math.max(0, Math.floor((state.posZ + 40) / SEG_LEN))
+    : clampInt(Math.floor((state.posZ + 40) / SEG_LEN), 0, NUM_SEGS - 1);
 
   if (state.magnetTimer > 0) {
     const magFrom = Math.max(0, playerSegIdx - 1);
-    const magTo = Math.min(NUM_SEGS - 1, playerSegIdx + 7);
+    const magTo = inf ? playerSegIdx + 7 : Math.min(NUM_SEGS - 1, playerSegIdx + 7);
     for (let m = magFrom; m <= magTo; m++) {
-      for (const it of track[m].items) {
+      const ms = getTrackSeg(m);
+      if (!ms) continue;
+      for (const it of ms.items) {
         if (it.collected || (it.type !== 'coin' && it.type !== 'gem')) continue;
         if (Math.abs(it.x - state.playerX) < 1.35) {
           it.x = lerp(it.x, state.playerX, Math.min(1, dt * 11));
@@ -1447,20 +1569,21 @@ function updateGame(dt) {
   }
 
   const checkFrom = Math.max(0, playerSegIdx - 1);
-  const checkTo = Math.min(NUM_SEGS - 1, playerSegIdx + 1);
+  const checkTo = inf ? playerSegIdx + 1 : Math.min(NUM_SEGS - 1, playerSegIdx + 1);
   const comboMult = Math.min(5, 1 + state.comboStreak);
   const burstOrigin = playerRig.root.position.clone().add(new THREE.Vector3(0, 0.9, 0));
 
   for (let i = checkFrom; i <= checkTo; i++) {
-    const s = track[i];
+    const s = getTrackSeg(i);
+    if (!s) continue;
 
-    // Map 3 Whirlpool hazard slows and gently pulls toward center
+    // Whirlpool hazard slows and gently pulls toward center
     if (i >= playerSegIdx && s.hazards && state.airY <= 10) {
       for (const hz of s.hazards) {
         if (Math.abs(state.playerX - hz.x) < hz.w * 0.72) {
           if (state.whirlpoolTimer <= 0.05) showBanner('¡REMOLINO!', 0.7);
           state.whirlpoolTimer = 0.25;
-          state.speed = Math.max(12, state.speed - 38 * dt);
+          state.speed = Math.max(inf ? 26 : 12, state.speed - 34 * dt);
           state.playerX = lerp(state.playerX, hz.x, Math.min(1, dt * 1.6));
         }
       }
@@ -1480,14 +1603,14 @@ function updateGame(dt) {
             }
             state.doubleBoostTimer = 1.25;
             state.boostTimer = Math.max(state.boostTimer, 1.25);
-            state.speed = Math.min(st.sledMaxSpeed + 42, state.speed + 20 * dt * 8);
+            state.speed = Math.min(st.sledMaxSpeed + 26, state.speed + 16 * dt * 8);
           } else {
             if (state.boostTimer <= 0.15) {
               sfx.boost();
               showBanner('¡CORRIENTE RÁPIDA!', 1.2);
             }
             state.boostTimer = Math.max(state.boostTimer, 0.9);
-            state.speed = Math.min(st.sledMaxSpeed + 30, state.speed + 14 * dt * 8);
+            state.speed = Math.min(st.sledMaxSpeed + 18, state.speed + 11 * dt * 8);
           }
         }
       }
@@ -1495,7 +1618,7 @@ function updateGame(dt) {
 
     for (const it of s.items) {
       if (it.type === 'croc' && it.baseX !== undefined) {
-        it.x = it.baseX + Math.sin(state.time * 1.8 + it.phase) * it.swayAmp;
+        it.x = it.baseX + Math.sin(state.time * (inf ? 2.0 : 1.8) + it.phase) * it.swayAmp;
       }
       if (it.collected || it.hit || it.used) continue;
       if (i < playerSegIdx && isObstacle(it.type) && !it.dodged) {
@@ -1533,9 +1656,15 @@ function updateGame(dt) {
         it.collected = true;
         state.missionPowerups += 1;
         if (state.hasShield) {
-          state.runCoins += 35;
-          spawnFloatingText('+35 🪙', '#72f6ff');
-          showBanner('¡ESCUDO EXTRA! +35 🪙', 1.1);
+          if (inf && state.lives < 3) {
+            state.lives += 1;
+            spawnFloatingText('+1 🍃 VIDA', '#72ff98');
+            showBanner('¡ESCUDO EXTRA! +1 🍃', 1.1);
+          } else {
+            state.runCoins += 35;
+            spawnFloatingText('+35 🪙', '#72f6ff');
+            showBanner('¡ESCUDO EXTRA! +35 🪙', 1.1);
+          }
         } else {
           state.hasShield = true;
           spawnFloatingText('🫧 ESCUDO', '#72f6ff');
@@ -1546,19 +1675,19 @@ function updateGame(dt) {
       } else if (i >= playerSegIdx && it.type === 'ramp' && dx < 0.42 && state.airY < 26) {
         it.used = true;
         state.missionJumps += 1;
-        state.airVy = 285 + Math.min(180, state.speed * 1.45);
+        state.airVy = 285 + Math.min(165, state.speed * 1.45);
         state.airY = 2;
-        state.speed = Math.min(st.sledMaxSpeed + 18, state.speed + 7);
+        state.speed = Math.min(st.sledMaxSpeed + 10, state.speed + 5);
         state.squash = 1.24;
         sfx.jump();
-        const sp = sampleSpine(spine, state.posZ / SEG_LEN);
+        const sp = sampleActiveSpine(state.posZ / SEG_LEN);
         particles.spawnSplash(playerRig.root.position, sp.forward, sp.right, 10, 1.1);
       } else if (i >= playerSegIdx && isObstacle(it.type) && dx < 0.34 && state.airY < 46) {
         if (state.hasShield) {
           it.hit = true;
           state.hasShield = false;
           state.invuln = 0.9;
-          state.speed = Math.min(st.sledMaxSpeed + 12, state.speed + 4);
+          state.speed = Math.min(st.sledMaxSpeed + 8, state.speed + 3);
           state.shake = 5;
           sfx.shieldPop();
           showBanner('¡ESCUDO SALVADOR!', 1.1);
@@ -1566,9 +1695,9 @@ function updateGame(dt) {
           particles.spawnSparkle(burstOrigin, 0x9efaff, 24);
         } else if (state.invuln <= 0) {
           it.hit = true;
-          state.speed = Math.max(0, state.speed * 0.56);
+          state.speed = Math.max(inf ? 26 : 0, state.speed * 0.56);
           state.steerVel = (state.playerX >= it.x ? 1 : -1) * 2.2;
-          state.invuln = 0.9;
+          state.invuln = inf ? 1.25 : 0.9;
           state.missionHitCount += 1;
           state.missionDodgeStreak = 0;
           state.comboStreak = 0;
@@ -1576,9 +1705,20 @@ function updateGame(dt) {
           state.shake = 10;
           state.squash = 0.72;
           sfx.hit();
-          showBanner('¡CHOCASTE!', 0.85);
-          const sp = sampleSpine(spine, state.posZ / SEG_LEN);
+          const sp = sampleActiveSpine(state.posZ / SEG_LEN);
           particles.spawnSplash(playerRig.root.position, sp.forward, sp.right, 18, 1.4);
+          if (inf) {
+            state.lives -= 1;
+            if (state.lives <= 0) {
+              updatePlayingHUD();
+              finishRun();
+              return;
+            }
+            showBanner(`¡CHOCASTE! (${state.lives} 🍃)`, 0.95);
+            spawnFloatingText('-1 🍃', '#ff7a66');
+          } else {
+            showBanner('¡CHOCASTE!', 0.85);
+          }
         }
       } else if ((i === playerSegIdx || i === Math.max(0, playerSegIdx - 1)) && isObstacle(it.type) && !it.hit && !it.nearMissed && state.airY < 52 && dx >= 0.34 && dx <= 0.72) {
         it.nearMissed = true;
@@ -1589,7 +1729,7 @@ function updateGame(dt) {
         const mult = Math.min(5, 1 + state.comboStreak);
         const bonus = 10 * mult;
         state.runCoins += bonus;
-        state.speed = Math.min(st.sledMaxSpeed + 22, state.speed + 5.5 + Math.min(4.5, state.comboStreak * 1.1));
+        state.speed = Math.min(st.sledMaxSpeed + 12, state.speed + 3.5 + Math.min(3.0, state.comboStreak * 0.7));
         sfx.nearMiss(state.comboStreak);
         showBanner(`¡ESQUIVE AL LÍMITE ×${mult}! +${bonus} 🪙`, 1.15);
         spawnFloatingText(`¡ROCE ×${mult}!`, '#ffe66d');
@@ -1598,38 +1738,54 @@ function updateGame(dt) {
     }
   }
 
-  // Goal finish at 1500m
-  if (!state.goalCelebrated && state.distMeters >= 1500) {
-    state.goalCelebrated = true;
-    state.goalFinishing = true;
-    state.finishTimer = 0;
-    state.boostTimer = 0;
-    state.distMeters = 1500;
-    state.runCoins += 150;
-    state.runGems += 3;
-    save.maps[curMap().id].done = true;
-    save.map1Completed = save.maps.arroyo.done;
-    saveProgress();
-    sfx.goal();
-    particles.spawnConfetti(playerRig.root.position, 90);
-    showBanner('¡META 1500m! +150 🪙 +3 💎', 2.4);
-    updatePlayingHUD();
-    return;
-  }
+  if (inf) {
+    // Endless milestones every 500m: bonus coins, gem, confetti & recover +1 leaf heart!
+    const milestone = Math.floor(state.distMeters / 500) * 500;
+    if (milestone >= 500 && milestone > state.lastInfMilestone) {
+      state.lastInfMilestone = milestone;
+      state.runCoins += 60;
+      state.runGems += 1;
+      const healed = state.lives < 3;
+      if (healed) state.lives += 1;
+      sfx.missionDone();
+      particles.spawnConfetti(playerRig.root.position, 55);
+      showBanner(`¡${milestone}m · NIVEL ${state.infTier}! ${healed ? '+1 🍃' : '+1 💎'}`, 1.8);
+      spawnFloatingText(`+${milestone}m 🏆`, '#ffe66d');
+    }
+  } else {
+    // Fixed map goal finish at 1500m
+    if (!state.goalCelebrated && state.distMeters >= 1500) {
+      state.goalCelebrated = true;
+      state.goalFinishing = true;
+      state.finishTimer = 0;
+      state.boostTimer = 0;
+      state.distMeters = 1500;
+      state.runCoins += 150;
+      state.runGems += 3;
+      save.maps[curMap().id].done = true;
+      save.map1Completed = save.maps.arroyo.done;
+      saveProgress();
+      sfx.goal();
+      particles.spawnConfetti(playerRig.root.position, 90);
+      showBanner('¡META 1500m! +150 🪙 +3 💎', 2.4);
+      updatePlayingHUD();
+      return;
+    }
 
-  if (state.distMeters >= 500 && state.lastDistMilestone < 500) {
-    state.lastDistMilestone = 500;
-    particles.spawnConfetti(playerRig.root.position, 32);
-    showBanner('¡500 m!', 1.2);
-  } else if (state.distMeters >= 1000 && state.lastDistMilestone < 1000) {
-    state.lastDistMilestone = 1000;
-    particles.spawnConfetti(playerRig.root.position, 42);
-    showBanner('¡1000 m!', 1.2);
-  }
+    if (state.distMeters >= 500 && state.lastDistMilestone < 500) {
+      state.lastDistMilestone = 500;
+      particles.spawnConfetti(playerRig.root.position, 32);
+      showBanner('¡500 m!', 1.2);
+    } else if (state.distMeters >= 1000 && state.lastDistMilestone < 1000) {
+      state.lastDistMilestone = 1000;
+      particles.spawnConfetti(playerRig.root.position, 42);
+      showBanner('¡1000 m!', 1.2);
+    }
 
-  if ((state.speed <= 0.4 && state.airY <= 0) || state.posZ >= (NUM_SEGS - 12) * SEG_LEN) {
-    finishRun();
-    return;
+    if ((state.speed <= 0.4 && state.airY <= 0) || state.posZ >= (NUM_SEGS - 12) * SEG_LEN) {
+      finishRun();
+      return;
+    }
   }
 
   updatePlayingHUD();
@@ -1680,7 +1836,9 @@ function updateVisuals(dt) {
   sky.material.uniforms.uSunColor.value.copy(sunLight.color);
   if (water) water.material.uniforms.uSunColor.value.copy(sunLight.color);
 
-  const sunsetFactor = clamp((state.distMeters - 1350) / 180, 0, 1);
+  const sunsetFactor = map.infinite
+    ? clamp((pal.ambientNight || 0) * 1.15, 0, 1)
+    : clamp((state.distMeters - 1350) / 180, 0, 1);
   sky.material.uniforms.uSunDir.value.set(0.28, lerp(0.42, 0.16, sunsetFactor), -0.86).normalize();
 
   if (clouds) {
@@ -1692,7 +1850,7 @@ function updateVisuals(dt) {
   // Player world position on 3D spline
   const pullBackSegs = state.mode === 'launch' ? -state.pullPower * 1.15 : 0;
   const segFloat = (state.mode === 'hub' ? 0 : state.posZ / SEG_LEN) + pullBackSegs;
-  const sp = sampleSpine(spine, segFloat);
+  const sp = sampleActiveSpine(segFloat);
 
   const worldX = sp.pos.x + sp.right.x * (state.playerX * sp.halfW);
   const worldZ = sp.pos.z + sp.right.z * (state.playerX * sp.halfW);
@@ -1718,7 +1876,7 @@ function updateVisuals(dt) {
   playerRig.actorGroup.rotation.set(airPitch - pullTilt, steerYaw, steerRoll);
 
   // Expressive Koala animations
-  const speedNorm = clamp(state.speed / 120, 0, 1.25);
+  const speedNorm = clamp(state.speed / 115, 0, 1.25);
   if (state.mode === 'hub') {
     playerRig.headGroup.rotation.y = Math.sin(t * 1.35) * 0.22;
     playerRig.headGroup.rotation.x = Math.sin(t * 2.1) * 0.06;
@@ -1787,48 +1945,59 @@ function updateVisuals(dt) {
   }
 
   sunLight.position.set(worldX + 18, waterY + 32, worldZ + 14);
-  sunLight.target.position.set(worldX, waterY, worldZ - 14);
+  sunLight.target.position.set(worldX + sp.forward.x * 14, waterY, worldZ + sp.forward.z * 14);
   sunLight.target.updateMatrixWorld();
 
-  // Windowed visibility & live animations for river items (including swaying crocodiles!)
-  const curSeg = clampInt(Math.floor(state.posZ / SEG_LEN), 0, NUM_SEGS - 1);
-  const minVis = Math.max(0, curSeg - 6);
-  const maxVis = Math.min(NUM_SEGS - 1, curSeg + 92);
+  // Windowed visibility & live animations for river items (fixed track or streaming infinite chunks)
+  const inf = isInfinite();
+  const curSeg = inf ? Math.max(0, Math.floor(state.posZ / SEG_LEN)) : clampInt(Math.floor(state.posZ / SEG_LEN), 0, NUM_SEGS - 1);
 
-  for (let i = 0; i < riverItems.entries.length; i++) {
-    const entry = riverItems.entries[i];
-    const it = entry.item;
-    if (it.collected || it.hit || entry.segIdx < minVis || entry.segIdx > maxVis) {
-      entry.mesh.visible = false;
-      continue;
+  if (inf && infRiver) {
+    infRiver.updateVisuals(t, fog.color, sunLight.color, curSeg);
+    const desiredWeather = getInfiniteWeatherAt(state.distMeters);
+    if (desiredWeather !== state.activeWeather) {
+      state.activeWeather = desiredWeather;
+      weather.setMode(desiredWeather);
     }
-    entry.mesh.visible = true;
-    if (it.type === 'croc' && it.baseX !== undefined) {
-      it.x = it.baseX + Math.sin(t * 1.8 + it.phase) * it.swayAmp;
-    }
-    const n = entry.node;
-    const ix = n.pos.x + n.right.x * (it.x * n.halfW);
-    const iz = n.pos.z + n.right.z * (it.x * n.halfW);
-    let iy = n.pos.y + it.y * AIR_Y_SCALE;
+  } else if (riverItems) {
+    const minVis = Math.max(0, curSeg - 6);
+    const maxVis = Math.min(NUM_SEGS - 1, curSeg + 92);
 
-    if (it.type === 'coin') {
-      iy += 0.45 + Math.sin(t * 4.5 + entry.phase) * 0.16;
-      entry.mesh.rotation.y = t * 3.6 + entry.phase;
-    } else if (it.type === 'gem') {
-      iy += 0.55 + Math.sin(t * 4.2 + entry.phase) * 0.22;
-      entry.mesh.rotation.y = t * 2.8 + entry.phase;
-    } else if (it.type === 'magnet' || it.type === 'shield') {
-      iy += 0.65 + Math.sin(t * 3.8 + entry.phase) * 0.22;
-      entry.mesh.rotation.y = t * 2.4 + entry.phase;
-    } else if (it.type === 'log' || it.type === 'snowlog') {
-      iy += Math.sin(t * 2.8 + entry.phase) * 0.08;
-      entry.mesh.rotation.x = Math.sin(t * 2.4 + entry.phase) * 0.08;
-    } else if (it.type === 'croc') {
-      iy += Math.sin(t * 3.2 + entry.phase) * 0.07;
-      entry.mesh.rotation.y = -n.yaw + Math.sin(t * 3.6 + it.phase) * 0.14;
-    }
+    for (let i = 0; i < riverItems.entries.length; i++) {
+      const entry = riverItems.entries[i];
+      const it = entry.item;
+      if (it.collected || it.hit || entry.segIdx < minVis || entry.segIdx > maxVis) {
+        entry.mesh.visible = false;
+        continue;
+      }
+      entry.mesh.visible = true;
+      if (it.type === 'croc' && it.baseX !== undefined) {
+        it.x = it.baseX + Math.sin(t * 1.8 + it.phase) * it.swayAmp;
+      }
+      const n = entry.node;
+      const ix = n.pos.x + n.right.x * (it.x * n.halfW);
+      const iz = n.pos.z + n.right.z * (it.x * n.halfW);
+      let iy = n.pos.y + it.y * AIR_Y_SCALE;
 
-    entry.mesh.position.set(ix, iy, iz);
+      if (it.type === 'coin') {
+        iy += 0.45 + Math.sin(t * 4.5 + entry.phase) * 0.16;
+        entry.mesh.rotation.y = t * 3.6 + entry.phase;
+      } else if (it.type === 'gem') {
+        iy += 0.55 + Math.sin(t * 4.2 + entry.phase) * 0.22;
+        entry.mesh.rotation.y = t * 2.8 + entry.phase;
+      } else if (it.type === 'magnet' || it.type === 'shield') {
+        iy += 0.65 + Math.sin(t * 3.8 + entry.phase) * 0.22;
+        entry.mesh.rotation.y = t * 2.4 + entry.phase;
+      } else if (it.type === 'log' || it.type === 'snowlog') {
+        iy += Math.sin(t * 2.8 + entry.phase) * 0.08;
+        entry.mesh.rotation.x = Math.sin(t * 2.4 + entry.phase) * 0.08;
+      } else if (it.type === 'croc') {
+        iy += Math.sin(t * 3.2 + entry.phase) * 0.07;
+        entry.mesh.rotation.y = -n.yaw + Math.sin(t * 3.6 + it.phase) * 0.14;
+      }
+
+      entry.mesh.position.set(ix, iy, iz);
+    }
   }
 
   // Update 3D Weather & Particles
@@ -1844,7 +2013,6 @@ function updateVisuals(dt) {
   const isPortrait = state.height > state.width;
 
   if (state.mode === 'hub') {
-    // When Skins drawer is open, frame the koala higher in the upper half so you watch live 3D previews!
     const sway = Math.sin(t * 0.55) * (state.skinsOpen ? 0.35 : 0.65);
     const camZOff = state.skinsOpen ? (isPortrait ? -5.0 : -4.4) : (isPortrait ? -6.1 : -5.3);
     const camXOff = state.skinsOpen ? 0.35 : (isPortrait ? 0.65 : 1.35);
@@ -1858,7 +2026,7 @@ function updateVisuals(dt) {
     const baseZ = isPortrait ? 9.6 : 7.8;
     const baseY = isPortrait ? 5.15 : 4.55;
     tmpPos.set(worldX + jiggle, waterY + baseY - state.pullPower * 0.35 + jiggle, worldZ + baseZ + pullBack);
-    const ahead = sampleSpine(spine, 14);
+    const ahead = sampleActiveSpine(14);
     tmpLook.set(ahead.pos.x, ahead.pos.y + (isPortrait ? 0.9 : 1.7), ahead.pos.z);
     targetFov = (isPortrait ? 64 : 58) + state.pullPower * 5;
   } else if (state.goalFinishing || state.mode === 'summary') {
@@ -1871,7 +2039,7 @@ function updateVisuals(dt) {
     const isClose = state.camMode === 'close';
     const backDist = isClose ? 6.4 : 8.2;
     const baseHeight = isClose ? 3.55 : 4.45;
-    const boostExtra = state.doubleBoostTimer > 0 ? 1.2 : (state.boostTimer > 0 ? 0.65 : 0);
+    const boostExtra = state.doubleBoostTimer > 0 ? 1.0 : (state.boostTimer > 0 ? 0.55 : 0);
 
     const camTrackX = state.playerX * sp.halfW * 0.68;
     const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.09 : 0;
@@ -1883,12 +2051,12 @@ function updateVisuals(dt) {
     tmpPos.y = waterY + baseHeight + airMeters * 0.55 + shakeY;
     tmpPos.x += shakeX;
 
-    const lookSeg = sampleSpine(spine, segFloat + 9.5);
+    const lookSeg = sampleActiveSpine(segFloat + 9.5);
     tmpLook.copy(lookSeg.pos).addScaledVector(lookSeg.right, state.playerX * lookSeg.halfW * 0.35);
     tmpLook.y += 1.35 + airMeters * 0.42;
 
-    targetFov = (isClose ? 62 : 58) + clamp(state.speed / 130, 0, 1) * 9 + (state.doubleBoostTimer > 0 ? 5 : 0);
-    targetRoll = clamp(-state.steerVel * 0.028, -0.09, 0.09);
+    targetFov = (isClose ? 62 : 58) + clamp(state.speed / 120, 0, 1) * 8 + (state.doubleBoostTimer > 0 ? 4 : 0);
+    targetRoll = clamp(-state.steerVel * 0.028 - sp.curve * 0.008, -0.10, 0.10);
   }
 
   if (!camInitialized) {

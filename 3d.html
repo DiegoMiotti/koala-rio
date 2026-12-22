@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Koala Río 3D — 3 Mapas, Mejoras y Skins</title>
+  <title>Koala Río 3D — Mapas, Río Infinito y Skins</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231fb6c8'/%3E%3Cpath d='M10 42 C18 20, 38 14, 54 18 C50 38, 34 50, 14 48 Z' fill='%233ad457' stroke='%23165c26' stroke-width='4'/%3E%3Ccircle cx='32' cy='28' r='11' fill='%23a3acb2' stroke='%233e464b' stroke-width='3'/%3E%3Ccircle cx='21' cy='22' r='5' fill='%238c969c'/%3E%3Ccircle cx='43' cy='22' r='5' fill='%238c969c'/%3E%3Cellipse cx='32' cy='30' rx='3.5' ry='4.5' fill='%232a2e33'/%3E%3C/svg%3E" />
   <meta name="description" content="Prototipo 3D con Three.js de Koala Río con los 3 mapas, mejoras evolutivas y skins." />
   <style>
@@ -883,6 +883,37 @@
       padding: 2px 10px;
     }
 
+    .infinite-hud-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .lives-pill {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #fff;
+      background: rgba(24, 38, 28, 0.62);
+      border: 2px solid rgba(130, 248, 150, 0.65);
+      border-radius: 999px;
+      padding: 2px 9px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .tier-pill {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #fff7d6;
+      background: linear-gradient(90deg, #8445e6, #d645b8);
+      border: 2px solid rgba(255, 240, 190, 0.78);
+      border-radius: 999px;
+      padding: 3px 9px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
     .event-banner {
       min-height: 28px;
       display: inline-flex;
@@ -1235,13 +1266,17 @@
         <div class="play-center-hud">
           <div class="distance-readout" id="distanceReadout">0 m</div>
           <div class="biome-pill" id="biomePill">Pradera de Eucaliptos</div>
+          <div class="infinite-hud-row hidden" id="infiniteHudRow">
+            <span class="lives-pill" id="livesReadout">🍃🍃🍃</span>
+            <span class="tier-pill" id="tierReadout">NV 1</span>
+          </div>
           <div class="event-banner" id="eventBanner"></div>
         </div>
 
         <button class="icon-btn interactive" id="playSettingsBtn" aria-label="Pausa">⚙</button>
       </div>
 
-      <div class="progress-rail" aria-label="Progreso del mapa">
+      <div class="progress-rail" id="progressRail" aria-label="Progreso del mapa">
         <div class="progress-flag">🏁</div>
         <div class="progress-tick" style="bottom: 33.33%"><span>500m</span></div>
         <div class="progress-tick" style="bottom: 66.66%"><span>1000m</span></div>
