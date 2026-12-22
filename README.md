@@ -9,7 +9,8 @@ Videojuego HTML5 autocontenido para jugar desde el navegador en **celular o PC**
 
 ## Contenido del Mapa 1
 - **Recorrido hasta la meta (`1500 m`):** Pradera de Eucaliptos, Garganta de Piedra Roja, Valle Esmeralda y Laguna de la Meta (al cruzar los `1500 m` frena suavemente con celebración y bono de monedas/gemas).
-- **Elementos del río:** corrientes rápidas, rampas de salto con bono *Tiempo en aire*, monedas, gemas, rocas y troncos esquivables (o saltables).
+- **Elementos del río:** corrientes rápidas (simples y **dobles corrientes turbo**), rampas de salto con bono *Tiempo en aire*, monedas, gemas, rocas y troncos esquivables (o saltables).
+- **Combos y power-ups:** **Esquive al límite (*Near Miss*)** con multiplicador de racha (`×2` a `×5`) y micro-impulso, **imán de monedas** y **escudo de burbuja** (absorbe 1 golpe).
 - **Mejoras guardadas en el navegador (`localStorage`):** Liana (impulso inicial), Hoja (velocidad y menor fricción) e Ingresos (multiplicador de monedas).
 - **Audio procedural** con Web Audio API (sin archivos externos).
 

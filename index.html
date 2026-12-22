@@ -640,6 +640,55 @@
       min-width: 78px;
     }
 
+    .status-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 2px;
+      align-items: flex-start;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 2px solid;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-pill.combo {
+      background: linear-gradient(90deg, #ff9f1c 0%, #ff4f3a 100%);
+      border-color: #fff3b0;
+      animation: comboPop 0.25s ease;
+    }
+
+    @keyframes comboPop {
+      0% { transform: scale(0.86); }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .status-pill.magnet {
+      background: linear-gradient(90deg, #e83f6f 0%, #ff6b6b 100%);
+      border-color: #ffd1dc;
+    }
+
+    .status-pill.shield {
+      background: linear-gradient(90deg, #16b8dc 0%, #52eeff 100%);
+      border-color: #e0fcff;
+      color: #0b3948;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
     .play-center-hud {
       display: flex;
       flex-direction: column;
@@ -1195,6 +1244,11 @@
             <span class="icon-gem"></span>
             <span id="runGems">0</span>
           </div>
+          <div class="status-pills">
+            <div class="status-pill combo hidden" id="comboPill">🔥 ×2</div>
+            <div class="status-pill magnet hidden" id="magnetPill">🧲 8s</div>
+            <div class="status-pill shield hidden" id="shieldPill">🫧 ESCUDO</div>
+          </div>
         </div>
 
         <div class="play-center-hud">
@@ -1607,6 +1661,38 @@
         this.tone(659, 880, 0.2, 'triangle', 0.13, 0.14);
       }
 
+      nearMiss(streak) {
+        const s = Math.min(8, Math.max(1, streak));
+        const f1 = 540 + s * 90;
+        const f2 = 810 + s * 115;
+        this.tone(f1, f1 * 1.12, 0.08, 'triangle', 0.13, 0);
+        this.tone(f2, f2 * 1.16, 0.14, 'sine', 0.13, 0.055);
+      }
+
+      powerup(kind) {
+        if (kind === 'magnet') {
+          this.tone(440, 587, 0.1, 'triangle', 0.13, 0);
+          this.tone(587, 784, 0.11, 'triangle', 0.13, 0.06);
+          this.tone(880, 1174, 0.18, 'sine', 0.12, 0.12);
+        } else {
+          this.tone(523, 784, 0.1, 'sine', 0.12, 0);
+          this.tone(784, 1046, 0.12, 'sine', 0.12, 0.05);
+          this.tone(1174, 1568, 0.2, 'triangle', 0.11, 0.1);
+        }
+      }
+
+      shieldPop() {
+        this.noise(0.16, 0.11, 1400);
+        this.tone(520, 260, 0.12, 'sine', 0.12, 0);
+        this.tone(660, 990, 0.18, 'triangle', 0.11, 0.05);
+      }
+
+      doubleBoost() {
+        this.tone(300, 920, 0.28, 'sawtooth', 0.065, 0);
+        this.tone(460, 1220, 0.26, 'triangle', 0.1, 0.025);
+        this.noise(0.24, 0.09, 1900);
+      }
+
       goal() {
         const notes = [523, 659, 784, 1046, 784, 1046];
         const delays = [0, 0.09, 0.18, 0.28, 0.42, 0.52];
@@ -1644,7 +1730,7 @@
           curve: 0,
           items: [],
           scenery: [],
-          boost: null,
+          boosts: [],
           arch: null,
           clipY: 0,
           p1: null,
@@ -1743,26 +1829,45 @@
       const lanes = [-0.58, 0, 0.58];
       let idx = 18;
       let lastObsIdx = 12;
+      let nextPowerupIdx = 44;
+      let powerupToggle = 0;
       while (idx < GOAL_SEG - 12) {
         const meters = idx * METERS_PER_SEG;
         const difficulty = clamp(meters / 1500, 0, 1.4);
 
+        // Place a well-spaced river power-up (alternates magnet & shield so player sees both)
+        if (idx >= nextPowerupIdx && idx < GOAL_SEG - 25) {
+          const pLane = lanes[Math.floor(rng() * 3)];
+          const pType = powerupToggle % 2 === 0 ? 'magnet' : 'shield';
+          powerupToggle += 1;
+          segs[Math.min(GOAL_SEG - 8, idx + 4)].items.push({
+            type: pType,
+            x: pLane,
+            y: 22,
+            collected: false
+          });
+          nextPowerupIdx = idx + 75 + Math.floor(rng() * 35);
+        }
+
         // Pattern selection
         const roll = rng();
-        if (roll < 0.26) {
-          // Boost current rapid + coins down the stream
-          const lane = lanes[Math.floor(rng() * 3)];
-          const len = 4 + Math.floor(rng() * 2);
+        if (roll < 0.28) {
+          // Single or double boost current rapid + coins down the stream
+          const isDouble = idx > 30 && rng() < 0.42;
+          const activeLanes = isDouble
+            ? (rng() < 0.5 ? [lanes[0], lanes[1]] : [lanes[1], lanes[2]])
+            : [lanes[Math.floor(rng() * 3)]];
+          const len = isDouble ? 5 + Math.floor(rng() * 2) : 4 + Math.floor(rng() * 2);
           for (let k = 0; k < len && idx + k < GOAL_SEG - 6; k++) {
-            segs[idx + k].boost = { x: lane, w: 0.48 };
-            if (k % 1 === 0) {
-              segs[idx + k].items.push({ type: 'coin', x: lane, y: 18, collected: false });
+            for (const bLane of activeLanes) {
+              segs[idx + k].boosts.push({ x: bLane, w: isDouble ? 0.52 : 0.48, double: isDouble });
+              segs[idx + k].items.push({ type: 'coin', x: bLane, y: 18, collected: false });
             }
           }
           // Safe flank obstacle sometimes after initial stretch
           const segTarget = idx + 1;
-          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.45) {
-            const otherLanes = lanes.filter(l => Math.abs(l - lane) > 0.3);
+          const otherLanes = lanes.filter(l => activeLanes.every(a => Math.abs(l - a) > 0.3));
+          if (otherLanes.length > 0 && idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.45) {
             const blockLane = otherLanes[Math.floor(rng() * otherLanes.length)];
             segs[segTarget].items.push({ type: rng() < 0.5 ? 'rock' : 'log', x: blockLane, y: 0, hit: false });
             lastObsIdx = segTarget;
@@ -1890,6 +1995,12 @@
       squash: 1,
       invuln: 0,
       boostTimer: 0,
+      doubleBoostTimer: 0,
+      comboStreak: 0,
+      comboTimer: 0,
+      nearMissFlash: 0,
+      magnetTimer: 0,
+      hasShield: false,
       shake: 0,
       goalCelebrated: false,
       goalFinishing: false,
@@ -1961,6 +2072,9 @@
 
       runCoins: document.getElementById('runCoins'),
       runGems: document.getElementById('runGems'),
+      comboPill: document.getElementById('comboPill'),
+      magnetPill: document.getElementById('magnetPill'),
+      shieldPill: document.getElementById('shieldPill'),
       distanceReadout: document.getElementById('distanceReadout'),
       biomePill: document.getElementById('biomePill'),
       eventBanner: document.getElementById('eventBanner'),
@@ -2131,6 +2245,12 @@
       state.squash = 1;
       state.invuln = 0;
       state.boostTimer = 0;
+      state.doubleBoostTimer = 0;
+      state.comboStreak = 0;
+      state.comboTimer = 0;
+      state.nearMissFlash = 0;
+      state.magnetTimer = 0;
+      state.hasShield = false;
       state.shake = 0;
       state.goalCelebrated = false;
       state.goalFinishing = false;
@@ -2592,7 +2712,18 @@
       const maxArc = 193;
       const frac = clamp(state.speed / 150, 0, 1);
       el.speedoArc.setAttribute('stroke-dasharray', `${(maxArc * frac).toFixed(1)} 260`);
-      el.speedoArc.setAttribute('stroke', state.boostTimer > 0 ? '#ffe14f' : '#2cf0ff');
+      el.speedoArc.setAttribute('stroke', state.doubleBoostTimer > 0 ? '#ffae33' : (state.boostTimer > 0 ? '#ffe14f' : '#2cf0ff'));
+
+      const comboMult = Math.min(5, 1 + state.comboStreak);
+      el.comboPill.classList.toggle('hidden', state.comboStreak <= 0);
+      if (state.comboStreak > 0) {
+        el.comboPill.textContent = `🔥 ×${comboMult}`;
+      }
+      el.magnetPill.classList.toggle('hidden', state.magnetTimer <= 0);
+      if (state.magnetTimer > 0) {
+        el.magnetPill.textContent = `🧲 ${Math.ceil(state.magnetTimer)}s`;
+      }
+      el.shieldPill.classList.toggle('hidden', !state.hasShield);
     }
 
     function update(dt) {
@@ -2690,6 +2821,16 @@
       state.bannerFlap = Math.max(0, state.bannerFlap - dt * 1.4);
       state.invuln = Math.max(0, state.invuln - dt);
       state.boostTimer = Math.max(0, state.boostTimer - dt);
+      state.doubleBoostTimer = Math.max(0, state.doubleBoostTimer - dt);
+      state.nearMissFlash = Math.max(0, state.nearMissFlash - dt);
+      state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+      if (state.comboTimer > 0) {
+        state.comboTimer -= dt;
+        if (state.comboTimer <= 0) {
+          state.comboTimer = 0;
+          state.comboStreak = 0;
+        }
+      }
       state.shake = Math.max(0, state.shake - dt * 32);
       state.squash = lerp(state.squash, 1, Math.min(1, dt * 11));
 
@@ -2726,7 +2867,10 @@
       const slopeAssist = clamp(-slope * 0.42, -0.35, 1.05);
 
       // Drag & boost speed physics
-      if (state.boostTimer > 0) {
+      if (state.doubleBoostTimer > 0) {
+        const cap = st.sledMaxSpeed + 42;
+        state.speed = Math.min(cap, state.speed + 34 * dt);
+      } else if (state.boostTimer > 0) {
         const cap = st.sledMaxSpeed + 30;
         state.speed = Math.min(cap, state.speed + 26 * dt);
       } else {
@@ -2783,51 +2927,127 @@
 
       // Check Boost Current & Item Collisions across nearby segments
       const playerSegIdx = clampInt(Math.floor((state.posZ + 40) / SEG_LEN), 0, NUM_SEGS - 1);
-      const checkFrom = Math.max(0, playerSegIdx);
+
+      // Magnet pulls nearby coins & gems smoothly toward the koala
+      if (state.magnetTimer > 0) {
+        const magFrom = Math.max(0, playerSegIdx - 1);
+        const magTo = Math.min(NUM_SEGS - 1, playerSegIdx + 7);
+        for (let m = magFrom; m <= magTo; m++) {
+          for (const it of track[m].items) {
+            if (it.collected || (it.type !== 'coin' && it.type !== 'gem')) continue;
+            if (Math.abs(it.x - state.playerX) < 1.35) {
+              it.x = lerp(it.x, state.playerX, Math.min(1, dt * 11));
+              it.y = lerp(it.y, state.airY + 14, Math.min(1, dt * 9));
+            }
+          }
+        }
+      }
+
+      const checkFrom = Math.max(0, playerSegIdx - 1);
       const checkTo = Math.min(NUM_SEGS - 1, playerSegIdx + 1);
+      const comboMult = Math.min(5, 1 + state.comboStreak);
 
       for (let i = checkFrom; i <= checkTo; i++) {
         const s = track[i];
-        // Boost patch
-        if (s.boost && state.airY <= 12) {
-          if (Math.abs(state.playerX - s.boost.x) < s.boost.w * 0.72) {
-            if (state.boostTimer <= 0.15) {
-              sfx.boost();
-              showBanner('¡CORRIENTE RÁPIDA!', 1.2);
+        // Boost patches (single & double rapids)
+        if (i >= playerSegIdx && s.boosts && state.airY <= 12) {
+          for (const b of s.boosts) {
+            if (Math.abs(state.playerX - b.x) < b.w * 0.72) {
+              if (b.double) {
+                if (state.doubleBoostTimer <= 0.15) {
+                  sfx.doubleBoost();
+                  showBanner('¡DOBLE CORRIENTE!', 1.3);
+                }
+                state.doubleBoostTimer = 1.25;
+                state.boostTimer = Math.max(state.boostTimer, 1.25);
+                state.speed = Math.min(st.sledMaxSpeed + 42, state.speed + 20 * dt * 8);
+              } else {
+                if (state.boostTimer <= 0.15) {
+                  sfx.boost();
+                  showBanner('¡CORRIENTE RÁPIDA!', 1.2);
+                }
+                state.boostTimer = Math.max(state.boostTimer, 0.9);
+                state.speed = Math.min(st.sledMaxSpeed + 30, state.speed + 14 * dt * 8);
+              }
             }
-            state.boostTimer = 0.9;
-            state.speed = Math.min(st.sledMaxSpeed + 30, state.speed + 14 * dt * 8);
           }
         }
         // Items
         for (const it of s.items) {
           if (it.collected || it.hit || it.used) continue;
           const dx = Math.abs(state.playerX - it.x);
-          if (it.type === 'coin' && dx < 0.34 && Math.abs(state.airY - it.y) < 75) {
+          const coinRange = state.magnetTimer > 0 ? 0.56 : 0.34;
+          const gemRange = state.magnetTimer > 0 ? 0.56 : 0.36;
+          if (it.type === 'coin' && dx < coinRange && Math.abs(state.airY - it.y) < 78) {
             it.collected = true;
-            state.runCoins += 5;
+            state.runCoins += 5 * comboMult;
             sfx.coin();
-            spawnSparkle(state.width * 0.5 + (it.x - state.playerX) * 140, state.height * 0.68 - it.y * 0.6, '#ffe047');
-          } else if (it.type === 'gem' && dx < 0.36 && Math.abs(state.airY - it.y) < 82) {
+            spawnSparkle(state.width * 0.5 + (it.x - state.playerX) * 140, state.height * 0.68 - it.y * 0.6, comboMult > 1 ? '#ffae33' : '#ffe047');
+          } else if (it.type === 'gem' && dx < gemRange && Math.abs(state.airY - it.y) < 84) {
             it.collected = true;
             state.runGems += 1;
-            state.runCoins += 15;
+            state.runCoins += 15 * comboMult;
             sfx.gem();
             spawnSparkle(state.width * 0.5 + (it.x - state.playerX) * 140, state.height * 0.68 - it.y * 0.6, '#3ff4ff');
             spawnFloatingText('+1 💎', state.width * 0.5, state.height * 0.55, '#64f6ff');
-          } else if (it.type === 'ramp' && dx < 0.42 && state.airY < 26) {
+          } else if (it.type === 'magnet' && dx < 0.40 && Math.abs(state.airY - it.y) < 82) {
+            it.collected = true;
+            state.magnetTimer = 8.5;
+            sfx.powerup('magnet');
+            showBanner('¡IMÁN DE MONEDAS!', 1.3);
+            spawnSparkle(state.width * 0.5 + (it.x - state.playerX) * 140, state.height * 0.66, '#ff5e8a');
+            spawnFloatingText('🧲 IMÁN', state.width * 0.5, state.height * 0.55, '#ff9eb8');
+          } else if (it.type === 'shield' && dx < 0.40 && Math.abs(state.airY - it.y) < 82) {
+            it.collected = true;
+            if (state.hasShield) {
+              state.runCoins += 35;
+              spawnFloatingText('+35 🪙', state.width * 0.5, state.height * 0.55, '#72f6ff');
+              showBanner('¡ESCUDO EXTRA! +35 🪙', 1.1);
+            } else {
+              state.hasShield = true;
+              spawnFloatingText('🫧 ESCUDO', state.width * 0.5, state.height * 0.55, '#72f6ff');
+              showBanner('¡ESCUDO DE BURBUJA!', 1.3);
+            }
+            sfx.powerup('shield');
+            spawnSparkle(state.width * 0.5 + (it.x - state.playerX) * 140, state.height * 0.66, '#5ef2ff');
+          } else if (i >= playerSegIdx && it.type === 'ramp' && dx < 0.42 && state.airY < 26) {
             it.used = true;
             state.airVy = 285 + Math.min(180, state.speed * 1.45);
             state.airY = 2;
             state.speed = Math.min(st.sledMaxSpeed + 18, state.speed + 7);
             state.squash = 1.24;
             sfx.jump();
-          } else if ((it.type === 'rock' || it.type === 'log') && dx < 0.34 && state.airY < 46) {
-            if (state.invuln <= 0) {
+          } else if (i >= playerSegIdx && (it.type === 'rock' || it.type === 'log') && dx < 0.34 && state.airY < 46) {
+            if (state.hasShield) {
+              it.hit = true;
+              state.hasShield = false;
+              state.invuln = 0.9;
+              state.speed = Math.min(st.sledMaxSpeed + 12, state.speed + 4);
+              state.shake = 5;
+              sfx.shieldPop();
+              showBanner('¡ESCUDO SALVADOR!', 1.1);
+              spawnFloatingText('🫧 ¡SALVADO!', state.width * 0.5, state.height * 0.56, '#7af7ff');
+              for (let k = 0; k < 18; k++) {
+                state.particles.push({
+                  x: state.width * 0.5 + (Math.random() - 0.5) * 44,
+                  y: state.height * 0.68 + (Math.random() - 0.5) * 30,
+                  vx: (Math.random() - 0.5) * 260,
+                  vy: -80 - Math.random() * 170,
+                  size: 4 + Math.random() * 6,
+                  life: 0.45 + Math.random() * 0.25,
+                  maxLife: 0.7,
+                  color: k % 2 === 0 ? '#aefaff' : '#ffffff',
+                  gravity: 160,
+                  screen: true
+                });
+              }
+            } else if (state.invuln <= 0) {
               it.hit = true;
               state.speed = Math.max(0, state.speed * 0.56);
               state.steerVel = (state.playerX >= it.x ? 1 : -1) * 2.2;
               state.invuln = 0.9;
+              state.comboStreak = 0;
+              state.comboTimer = 0;
               state.shake = 12;
               state.squash = 0.72;
               sfx.hit();
@@ -2836,6 +3056,19 @@
                 spawnWaterSplash(state.width * 0.5, state.height * 0.72, 1.35);
               }
             }
+          } else if ((i === playerSegIdx || i === Math.max(0, playerSegIdx - 1)) && (it.type === 'rock' || it.type === 'log') && !it.hit && !it.nearMissed && state.airY < 52 && dx >= 0.34 && dx <= 0.72) {
+            it.nearMissed = true;
+            state.comboStreak = Math.min(8, state.comboStreak + 1);
+            state.comboTimer = 4.2;
+            state.nearMissFlash = 0.28;
+            const mult = Math.min(5, 1 + state.comboStreak);
+            const bonus = 10 * mult;
+            state.runCoins += bonus;
+            state.speed = Math.min(st.sledMaxSpeed + 22, state.speed + 5.5 + Math.min(4.5, state.comboStreak * 1.1));
+            sfx.nearMiss(state.comboStreak);
+            showBanner(`¡ESQUIVE AL LÍMITE ×${mult}! +${bonus} 🪙`, 1.15);
+            spawnFloatingText(`¡ROCE ×${mult}!`, state.width * 0.5, state.height * 0.56, '#ffe66d');
+            spawnSparkle(state.width * 0.5, state.height * 0.66, '#ffe66d');
           }
         }
       }
@@ -3456,6 +3689,89 @@
         ctx.lineTo(0, 0);
         ctx.lineTo(-r * 0.42, -r * 0.15);
         ctx.closePath();
+        ctx.fill();
+      } else if (it.type === 'magnet') {
+        const hover = Math.sin(t * 4.6 + it.x * 5) * segW * 0.03;
+        const r = Math.min(segW * 0.22, 34 * s);
+        const cy = y - r * 1.15 - it.y * s + hover;
+        ctx.translate(x, cy);
+        // Pulsing magenta-gold glow halo
+        const pulse = 0.28 + 0.14 * Math.sin(t * 7);
+        ctx.fillStyle = `rgba(255, 86, 130, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+        ctx.fill();
+        // Horseshoe U-shape
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = '#4a1016';
+        ctx.lineWidth = Math.max(2, r * 0.54);
+        ctx.beginPath();
+        ctx.arc(0, r * 0.06, r * 0.62, Math.PI, 0, true);
+        ctx.moveTo(-r * 0.62, r * 0.06);
+        ctx.lineTo(-r * 0.62, -r * 0.58);
+        ctx.moveTo(r * 0.62, r * 0.06);
+        ctx.lineTo(r * 0.62, -r * 0.58);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ef3e4a';
+        ctx.lineWidth = Math.max(1.2, r * 0.36);
+        ctx.beginPath();
+        ctx.arc(0, r * 0.06, r * 0.62, Math.PI, 0, true);
+        ctx.moveTo(-r * 0.62, r * 0.06);
+        ctx.lineTo(-r * 0.62, -r * 0.58);
+        ctx.moveTo(r * 0.62, r * 0.06);
+        ctx.lineTo(r * 0.62, -r * 0.58);
+        ctx.stroke();
+        // Metallic silver tips
+        ctx.fillStyle = '#eef6ff';
+        ctx.strokeStyle = '#4a1016';
+        ctx.lineWidth = Math.max(0.8, r * 0.08);
+        for (const side of [-1, 1]) {
+          ctx.fillRect(side * r * 0.62 - r * 0.22, -r * 0.68, r * 0.44, r * 0.28);
+          ctx.strokeRect(side * r * 0.62 - r * 0.22, -r * 0.68, r * 0.44, r * 0.28);
+        }
+        // Little floating magnetic sparks
+        ctx.strokeStyle = '#ffe66d';
+        ctx.lineWidth = Math.max(0.9, r * 0.1);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.85, r * 0.28, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      } else if (it.type === 'shield') {
+        const hover = Math.sin(t * 4.4 + it.x * 4) * segW * 0.03;
+        const r = Math.min(segW * 0.23, 36 * s);
+        const cy = y - r * 1.15 - it.y * s + hover;
+        ctx.translate(x, cy);
+        // Outer glow
+        const pulse = 0.28 + 0.12 * Math.sin(t * 6.5);
+        ctx.fillStyle = `rgba(92, 244, 255, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
+        ctx.fill();
+        // Translucent iridescent bubble
+        ctx.fillStyle = 'rgba(110, 248, 255, 0.36)';
+        ctx.strokeStyle = '#d4fdff';
+        ctx.lineWidth = Math.max(1.2, r * 0.14);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Inner shield emblem
+        ctx.fillStyle = '#18b6e6';
+        ctx.strokeStyle = '#094f6e';
+        ctx.lineWidth = Math.max(0.8, r * 0.09);
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.5);
+        ctx.lineTo(r * 0.44, -r * 0.32);
+        ctx.quadraticCurveTo(r * 0.42, r * 0.26, 0, r * 0.52);
+        ctx.quadraticCurveTo(-r * 0.42, r * 0.26, -r * 0.44, -r * 0.32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Bubble glossy highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.22, r * 0.11, -0.65, 0, Math.PI * 2);
         ctx.fill();
       } else if (it.type === 'ramp') {
         const rw = segW * 0.56;
@@ -4109,33 +4425,57 @@
           ctx.fill();
         }
 
-        // Boost current rapids on river surface!
-        if (seg.boost) {
-          const bx = seg.boost.x;
-          const bw = seg.boost.w * 0.52;
-          const glow = 0.6 + 0.35 * Math.sin(state.time * 12 - seg.idx * 1.4);
-          ctx.fillStyle = `rgba(110, 255, 255, ${glow})`;
-          ctx.beginPath();
-          ctx.moveTo(p1.x + p1.w * (bx - bw), y1Fill);
-          ctx.lineTo(p2.x + p2.w * (bx - bw), y2);
-          ctx.lineTo(p2.x + p2.w * (bx + bw), y2);
-          ctx.lineTo(p1.x + p1.w * (bx + bw), y1Fill);
-          ctx.closePath();
-          ctx.fill();
-
-          // White chevron arrow inside boost current
-          if (seg.idx % 2 === 0) {
-            const cx = (p1.x + p2.x) * 0.5 + (p1.w + p2.w) * 0.5 * bx;
-            const cy = (y1 + y2) * 0.5;
-            const cw = p1.w * bw * 0.6;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = Math.max(1.2, 4 * p1.s);
-            ctx.lineCap = 'round';
+        // Boost current rapids on river surface (single & double)!
+        if (seg.boosts && seg.boosts.length > 0) {
+          for (const b of seg.boosts) {
+            const bx = b.x;
+            const bw = b.w * 0.52;
+            const glow = 0.62 + 0.34 * Math.sin(state.time * 12 - seg.idx * 1.4);
+            ctx.fillStyle = b.double
+              ? `rgba(255, 224, 92, ${glow * 0.85})`
+              : `rgba(110, 255, 255, ${glow})`;
             ctx.beginPath();
-            ctx.moveTo(cx - cw, y1 - 1);
-            ctx.lineTo(cx, cy - 1);
-            ctx.lineTo(cx + cw, y1 - 1);
-            ctx.stroke();
+            ctx.moveTo(p1.x + p1.w * (bx - bw), y1Fill);
+            ctx.lineTo(p2.x + p2.w * (bx - bw), y2);
+            ctx.lineTo(p2.x + p2.w * (bx + bw), y2);
+            ctx.lineTo(p1.x + p1.w * (bx + bw), y1Fill);
+            ctx.closePath();
+            ctx.fill();
+
+            if (b.double) {
+              ctx.fillStyle = `rgba(120, 255, 255, ${glow * 0.72})`;
+              const ibw = bw * 0.65;
+              ctx.beginPath();
+              ctx.moveTo(p1.x + p1.w * (bx - ibw), y1Fill);
+              ctx.lineTo(p2.x + p2.w * (bx - ibw), y2);
+              ctx.lineTo(p2.x + p2.w * (bx + ibw), y2);
+              ctx.lineTo(p1.x + p1.w * (bx + ibw), y1Fill);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // White chevron arrow(s) inside boost current
+            if (seg.idx % 2 === 0) {
+              const cx = (p1.x + p2.x) * 0.5 + (p1.w + p2.w) * 0.5 * bx;
+              const cy = (y1 + y2) * 0.5;
+              const cw = p1.w * bw * 0.6;
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = Math.max(1.2, 4 * p1.s);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(cx - cw, y1 - 1);
+              ctx.lineTo(cx, cy - 1);
+              ctx.lineTo(cx + cw, y1 - 1);
+              ctx.stroke();
+              if (b.double) {
+                const shift = (y1 - y2) * 0.36;
+                ctx.beginPath();
+                ctx.moveTo(cx - cw * 0.85, y1 - 1 - shift);
+                ctx.lineTo(cx, cy - 1 - shift);
+                ctx.lineTo(cx + cw * 0.85, y1 - 1 - shift);
+                ctx.stroke();
+              }
+            }
           }
         }
 
@@ -4239,11 +4579,58 @@
       // Flash semi-transparently when invulnerable after obstacle collision
       const blinkDim = state.invuln > 0 && Math.floor(state.invuln * 14) % 2 === 0;
       const tilt = isLaunch ? 0 : state.steerVel * 0.085;
+      const koalaDrawX = pScreenX + tremble;
+      const koalaDrawY = playerGroundY - airOffset;
+
+      // Magnet converging aura rings
+      if (!isLaunch && state.magnetTimer > 0) {
+        ctx.save();
+        for (let rIdx = 0; rIdx < 2; rIdx++) {
+          const ph = ((state.time * 2.2) + rIdx * 0.5) % 1;
+          const rad = (1 - ph) * 86 * koalaScale + 34 * koalaScale;
+          ctx.strokeStyle = `rgba(255, 102, 148, ${(1 - ph) * 0.65})`;
+          ctx.lineWidth = 3.2 * koalaScale;
+          ctx.beginPath();
+          ctx.ellipse(koalaDrawX, koalaDrawY - 6 * koalaScale, rad, rad * 0.52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.globalAlpha = blinkDim ? 0.52 : 1;
-      drawLeafSled(pScreenX + tremble, playerGroundY - airOffset + 18 * koalaScale, koalaScale * 1.12, save.levels.hoja, false, tilt, state.squash);
-      drawKoalaBack(pScreenX + tremble, playerGroundY - airOffset + 10 * koalaScale, koalaScale * 0.96, state.time, tilt, state.speed, isLaunch ? state.pullPower : 0, state.squash);
+      drawLeafSled(koalaDrawX, koalaDrawY + 18 * koalaScale, koalaScale * 1.12, save.levels.hoja, false, tilt, state.squash);
+      drawKoalaBack(koalaDrawX, koalaDrawY + 10 * koalaScale, koalaScale * 0.96, state.time, tilt, state.speed, isLaunch ? state.pullPower : 0, state.squash);
       ctx.restore();
+
+      // Iridescent shield bubble wrapping the koala & leaf sled
+      if (!isLaunch && state.hasShield) {
+        ctx.save();
+        const bubR = 64 * koalaScale + Math.sin(state.time * 5) * 2.5;
+        const bubY = koalaDrawY - 12 * koalaScale;
+        ctx.fillStyle = 'rgba(110, 248, 255, 0.22)';
+        ctx.strokeStyle = 'rgba(190, 252, 255, 0.92)';
+        ctx.lineWidth = 3.2 * koalaScale;
+        ctx.beginPath();
+        ctx.arc(koalaDrawX, bubY, bubR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+        ctx.beginPath();
+        ctx.ellipse(koalaDrawX - bubR * 0.36, bubY - bubR * 0.38, bubR * 0.22, bubR * 0.1, -0.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Golden screen-edge flash on Near Miss
+      if (!isLaunch && state.nearMissFlash > 0) {
+        const a = clamp(state.nearMissFlash / 0.28, 0, 1) * 0.36;
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+        grad.addColorStop(0, 'rgba(255, 224, 92, 0)');
+        grad.addColorStop(1, `rgba(255, 210, 64, ${a})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       // Speed lines along screen edges above 75 km/h
       if (!isLaunch && state.speed > 75) {
