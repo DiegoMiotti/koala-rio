@@ -1109,6 +1109,261 @@
       text-align: center;
       margin: 0;
     }
+
+    /* ---------- MAP SELECTOR ---------- */
+    .hub-top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .map-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .map-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .map-arrow:disabled {
+      filter: grayscale(0.8) brightness(0.85);
+      opacity: 0.6;
+    }
+
+    .map-badge.locked {
+      filter: grayscale(0.6) brightness(0.9);
+    }
+
+    .map-badge .map-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .map-lock-note {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff6d8;
+      background: rgba(130, 42, 20, 0.72);
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .play-btn.locked {
+      animation: none;
+    }
+
+    /* ---------- MISSIONS ---------- */
+    .mission-board {
+      width: min(310px, 88vw);
+      background: rgba(34, 24, 16, 0.64);
+      border: 2px solid rgba(255, 240, 200, 0.4);
+      border-radius: 14px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      transition: opacity 0.18s ease;
+      margin-top: 2px;
+    }
+
+    .mission-board.hidden-soft {
+      opacity: 0;
+    }
+
+    .mission-board-title {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffe066;
+      text-align: center;
+    }
+
+    .mission-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .mission-row .m-icon {
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .mission-row .m-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mission-row .m-reward {
+      font-size: 11px;
+      color: #7ff3ff;
+      flex-shrink: 0;
+    }
+
+    .mission-tracker {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 3px;
+      align-items: flex-start;
+    }
+
+    .mission-chip {
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(34, 24, 16, 0.6);
+      border: 2px solid rgba(255, 240, 200, 0.35);
+      color: #fff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .mission-chip.done {
+      background: linear-gradient(90deg, #2fbf4a, #5be36b);
+      border-color: #e6ffd9;
+      animation: comboPop 0.3s ease;
+    }
+
+    .summary-missions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .summary-mission {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.6);
+      border: 2px solid rgba(90, 52, 27, 0.22);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #4f2a0f;
+    }
+
+    .summary-mission.done {
+      background: rgba(56, 194, 76, 0.18);
+      border-color: rgba(28, 133, 45, 0.45);
+    }
+
+    .summary-mission .m-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .summary-mission .m-prog {
+      font-size: 12px;
+      color: #7c5230;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .summary-mission.done .m-prog {
+      color: #1c852d;
+    }
+
+    /* ---------- SKINS SHOP ---------- */
+    .skins-card {
+      width: min(100%, 440px);
+      max-height: 100%;
+      overflow-y: auto;
+      gap: 10px;
+    }
+
+    .skins-gems {
+      margin-top: -4px;
+    }
+
+    .skin-tabs {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .skin-tab {
+      flex: 1;
+      padding: 8px;
+      font-size: 14px;
+      border-radius: 12px;
+    }
+
+    .skin-tab:not(.active) {
+      filter: saturate(0.3) brightness(0.92);
+    }
+
+    .skin-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .skin-item {
+      background: rgba(255, 255, 255, 0.62);
+      border: 2.5px solid rgba(90, 52, 27, 0.3);
+      border-radius: 14px;
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .skin-item.equipped {
+      border-color: #2fbf4a;
+      box-shadow: 0 0 0 2px rgba(47, 191, 74, 0.35);
+    }
+
+    .skin-item canvas {
+      width: 76px;
+      height: 76px;
+    }
+
+    .skin-item.locked canvas {
+      filter: grayscale(0.5) brightness(0.85);
+    }
+
+    .skin-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #4f2a0f;
+      text-align: center;
+      line-height: 1.1;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+    }
+
+    .skin-btn {
+      width: 100%;
+      padding: 5px 4px;
+      font-size: 11px;
+      border-radius: 10px;
+      border-width: 2px;
+      gap: 4px;
+    }
   </style>
 </head>
 <body>
@@ -1128,16 +1383,24 @@
             <span id="hubGems">0</span>
           </div>
         </div>
-        <button class="icon-btn interactive" id="hubSettingsBtn" aria-label="Ajustes">⚙</button>
+        <div class="hub-top-actions">
+          <button class="icon-btn interactive" id="skinsBtn" aria-label="Skins">🎨</button>
+          <button class="icon-btn interactive" id="hubSettingsBtn" aria-label="Ajustes">⚙</button>
+        </div>
       </div>
 
       <div class="hub-title-wrap">
         <h1 class="game-logo">KOALA RÍO</h1>
-        <div class="wood-sign map-badge">
-          <span>MAPA 1 · ARROYO EUCALIPTO</span>
-          <span class="goal-check hidden" id="map1Check">✓</span>
+        <div class="map-selector">
+          <button class="icon-btn map-arrow interactive" id="mapPrevBtn" aria-label="Mapa anterior">◀</button>
+          <div class="wood-sign map-badge" id="mapBadge">
+            <span class="map-name" id="mapName">MAPA 1 · ARROYO EUCALIPTO</span>
+            <span class="goal-check hidden" id="map1Check">✓</span>
+          </div>
+          <button class="icon-btn map-arrow interactive" id="mapNextBtn" aria-label="Mapa siguiente">▶</button>
         </div>
         <div class="hub-record" id="hubRecord">Récord: 0 m · Meta: 1500 m</div>
+        <div class="map-lock-note hidden" id="mapLockNote"></div>
       </div>
 
       <div class="hub-bottom">
@@ -1220,6 +1483,7 @@
           <div class="launch-bar-fill" id="launchBarFill"></div>
         </div>
         <div class="launch-tag" id="launchTag">¡IMPULSO PERFECTO!</div>
+        <div class="mission-board" id="launchMissions"></div>
       </div>
 
       <div class="launch-bottom">
@@ -1249,6 +1513,7 @@
             <div class="status-pill magnet hidden" id="magnetPill">🧲 8s</div>
             <div class="status-pill shield hidden" id="shieldPill">🫧 ESCUDO</div>
           </div>
+          <div class="mission-tracker" id="missionTracker"></div>
         </div>
 
         <div class="play-center-hud">
@@ -1322,9 +1587,30 @@
           </div>
         </div>
 
+        <div class="summary-missions" id="summaryMissions"></div>
+
         <div class="modal-actions">
           <button class="action-btn green" id="retryBtn">↻ LANZAR OTRA VEZ</button>
           <button class="action-btn blue" id="toHubBtn">⬆ MEJORAS <span class="btn-badge hidden" id="upgradeBadge">¡MEJORA!</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKINS SHOP MODAL -->
+    <div class="modal-backdrop hidden" id="skinsModal">
+      <div class="modal-card skins-card">
+        <h2 class="modal-title">SKINS</h2>
+        <div class="currency-pill skins-gems" aria-label="Gemas">
+          <span class="icon-gem"></span>
+          <span id="skinsGems">0</span>
+        </div>
+        <div class="skin-tabs">
+          <button class="action-btn blue skin-tab active" id="skinTabKoala">🐨 KOALA</button>
+          <button class="action-btn green skin-tab" id="skinTabLeaf">🍃 HOJA</button>
+        </div>
+        <div class="skin-grid" id="skinGrid"></div>
+        <div class="modal-actions">
+          <button class="action-btn green" id="skinsCloseBtn">✓ LISTO</button>
         </div>
       </div>
     </div>
@@ -1391,7 +1677,7 @@
 
     const INCOME_MULT = [1.0, 1.3, 1.6, 2.0, 2.4, 2.8, 3.2, 3.6];
 
-    const BIOMES = [
+    const ARROYO_BIOMES = [
       {
         start: 0,
         name: 'Pradera de Eucaliptos',
@@ -1450,10 +1736,237 @@
       }
     ];
 
+    // Map 2 — Selva Manglar (crocodiles that sway across the lane, fireflies at dusk)
+    const MANGLAR_BIOMES = [
+      {
+        start: 0,
+        name: 'Manglar Esmeralda',
+        scenery: 'mangrove',
+        skyTop: [86, 186, 214],
+        skyBot: [226, 246, 196],
+        mtnFar: [92, 150, 132],
+        mtnNear: [46, 122, 84],
+        grassA: [52, 148, 70],
+        grassB: [42, 132, 60],
+        shoreA: [168, 146, 92],
+        shoreB: [152, 130, 80],
+        waterA: [34, 168, 150],
+        waterB: [26, 150, 134]
+      },
+      {
+        start: 450,
+        name: 'Cascadas de Lianas',
+        scenery: 'jungle',
+        skyTop: [120, 200, 208],
+        skyBot: [236, 250, 222],
+        mtnFar: [70, 130, 120],
+        mtnNear: [34, 104, 70],
+        grassA: [40, 136, 62],
+        grassB: [30, 118, 52],
+        shoreA: [130, 118, 86],
+        shoreB: [116, 104, 74],
+        waterA: [30, 176, 170],
+        waterB: [22, 156, 152]
+      },
+      {
+        start: 950,
+        name: 'Pantano de Luciérnagas',
+        scenery: 'swamp',
+        skyTop: [62, 64, 132],
+        skyBot: [236, 156, 128],
+        mtnFar: [86, 74, 124],
+        mtnNear: [44, 76, 70],
+        grassA: [56, 104, 66],
+        grassB: [46, 90, 58],
+        shoreA: [118, 104, 82],
+        shoreB: [104, 92, 72],
+        waterA: [36, 120, 124],
+        waterB: [28, 104, 110]
+      },
+      {
+        start: 1500,
+        name: 'Laguna Turquesa',
+        scenery: 'jungle',
+        skyTop: [252, 150, 104],
+        skyBot: [255, 228, 160],
+        mtnFar: [148, 112, 130],
+        mtnNear: [70, 112, 74],
+        grassA: [86, 160, 72],
+        grassB: [72, 144, 60],
+        shoreA: [236, 210, 150],
+        shoreB: [220, 194, 134],
+        waterA: [30, 196, 196],
+        waterB: [22, 174, 178]
+      }
+    ];
+
+    // Map 3 — Glaciar Austral (icebergs, snowy logs and slowing whirlpools)
+    const GLACIAR_BIOMES = [
+      {
+        start: 0,
+        name: 'Bosque de Pinos Nevados',
+        scenery: 'pines',
+        skyTop: [120, 176, 232],
+        skyBot: [226, 238, 250],
+        mtnFar: [168, 186, 214],
+        mtnNear: [118, 146, 172],
+        grassA: [236, 242, 250],
+        grassB: [220, 230, 244],
+        shoreA: [196, 214, 230],
+        shoreB: [182, 202, 222],
+        waterA: [52, 150, 206],
+        waterB: [42, 134, 192]
+      },
+      {
+        start: 450,
+        name: 'Glaciar Azul',
+        scenery: 'ice',
+        skyTop: [96, 156, 226],
+        skyBot: [210, 232, 252],
+        mtnFar: [150, 196, 232],
+        mtnNear: [108, 170, 214],
+        grassA: [214, 234, 250],
+        grassB: [196, 222, 244],
+        shoreA: [168, 214, 240],
+        shoreB: [150, 200, 232],
+        waterA: [40, 138, 214],
+        waterB: [32, 120, 198]
+      },
+      {
+        start: 950,
+        name: 'Cañón de Cristal',
+        scenery: 'crystal',
+        skyTop: [52, 70, 140],
+        skyBot: [150, 128, 214],
+        mtnFar: [104, 110, 176],
+        mtnNear: [78, 96, 150],
+        grassA: [200, 210, 238],
+        grassB: [184, 196, 228],
+        shoreA: [150, 168, 214],
+        shoreB: [136, 154, 202],
+        waterA: [44, 110, 190],
+        waterB: [36, 96, 174]
+      },
+      {
+        start: 1500,
+        name: 'Lago Aurora',
+        scenery: 'pines',
+        skyTop: [30, 40, 96],
+        skyBot: [96, 214, 188],
+        mtnFar: [70, 92, 150],
+        mtnNear: [52, 82, 120],
+        grassA: [226, 236, 250],
+        grassB: [210, 224, 244],
+        shoreA: [186, 206, 230],
+        shoreB: [172, 194, 222],
+        waterA: [40, 150, 200],
+        waterB: [32, 132, 186]
+      }
+    ];
+
+    const MAPS = [
+      {
+        id: 'arroyo',
+        num: 1,
+        name: 'Arroyo Eucalipto',
+        seed: 20261222,
+        biomes: ARROYO_BIOMES,
+        legacyScenery: true,
+        obstacles: ['rock', 'log'],
+        lowObstacle: 'log',
+        minObsGap: 14,
+        diffBoost: 0,
+        curveAmp: 3.0,
+        unlockCost: 0,
+        hazard: null,
+        weather: null,
+        hubTrees: [['eucalyptus', 1], ['eucalyptus', 1.15], ['blossomPink', 0.72], ['blossomAmber', 0.76]]
+      },
+      {
+        id: 'manglar',
+        num: 2,
+        name: 'Selva Manglar',
+        seed: 77031415,
+        biomes: MANGLAR_BIOMES,
+        legacyScenery: false,
+        obstacles: ['croc', 'log'],
+        lowObstacle: 'log',
+        minObsGap: 13,
+        diffBoost: 0.15,
+        curveAmp: 3.3,
+        unlockCost: 12,
+        hazard: null,
+        weather: 'fireflies',
+        hubTrees: [['palm', 1.05], ['mangrove', 1.1], ['fern', 0.9], ['fern', 0.95]]
+      },
+      {
+        id: 'glaciar',
+        num: 3,
+        name: 'Glaciar Austral',
+        seed: 31415926,
+        biomes: GLACIAR_BIOMES,
+        legacyScenery: false,
+        obstacles: ['iceberg', 'snowlog'],
+        lowObstacle: 'snowlog',
+        minObsGap: 12,
+        diffBoost: 0.3,
+        curveAmp: 3.2,
+        unlockCost: 25,
+        hazard: 'whirlpool',
+        weather: 'snow',
+        hubTrees: [['snowpine', 1.05], ['snowpine', 1.15], ['iceCrystal', 0.8], ['igloo', 0.7]]
+      }
+    ];
+
+    const OBSTACLE_TYPES = new Set(['rock', 'log', 'croc', 'iceberg', 'snowlog']);
+    function isObstacle(type) {
+      return OBSTACLE_TYPES.has(type);
+    }
+
+    // Koala skins: fur palette + scarf + head accessory
+    const KOALA_SKINS = [
+      { id: 'classic', name: 'Clásico', cost: 0, fur: '#9aa3a8', head: '#a3acb2', ear: '#8e989e', arm: '#8d969c', feet: '#737c82', belly: '#e8eaeb', tuft: '#bcc4c9', earInner: '#f2ede6', outline: '#40484d', scarf: '#14a6d4', scarfDark: '#0c526e', hat: 'leaf' },
+      { id: 'explorer', name: 'Explorador', cost: 10, fur: '#a39484', head: '#ad9e8d', ear: '#978877', arm: '#968776', feet: '#7a6b5c', belly: '#f1e6d6', tuft: '#c4b6a4', earInner: '#f6eadb', outline: '#4a3d30', scarf: '#e0533a', scarfDark: '#7a2414', hat: 'explorer' },
+      { id: 'sakura', name: 'Sakura', cost: 18, fur: '#c7a7b4', head: '#d0b1be', ear: '#bb9aa8', arm: '#b998a6', feet: '#9c7d8a', belly: '#fbeef3', tuft: '#e0c6d0', earInner: '#ffe4ee', outline: '#5a3a48', scarf: '#ff7eb6', scarfDark: '#a02e64', hat: 'flower' },
+      { id: 'night', name: 'Nocturno', cost: 28, fur: '#4f5866', head: '#586272', ear: '#465061', arm: '#465060', feet: '#353d4a', belly: '#c9cfe0', tuft: '#6b7586', earInner: '#b8bfd6', outline: '#1c2230', scarf: '#9b5cff', scarfDark: '#4a1fa0', hat: 'shades' },
+      { id: 'snow', name: 'Nevado', cost: 36, fur: '#e6ebef', head: '#eef2f5', ear: '#d8dfe5', arm: '#dbe2e8', feet: '#bcc6ce', belly: '#ffffff', tuft: '#f7f9fb', earInner: '#ffd9e0', outline: '#5b6873', scarf: '#3d8bff', scarfDark: '#173f8a', hat: 'beanie' },
+      { id: 'gold', name: 'Dorado', cost: 50, fur: '#d9a93c', head: '#e3b448', ear: '#cc9b30', arm: '#cc9c32', feet: '#a87a1c', belly: '#fff1c2', tuft: '#f0c862', earInner: '#fff4d1', outline: '#6b4706', scarf: '#e8322b', scarfDark: '#7a1410', hat: 'crown' }
+    ];
+
+    // Leaf sled skins (classic keeps the HOJA-level color evolution)
+    const LEAF_SKINS = [
+      { id: 'classic', name: 'Eucalipto', cost: 0, classic: true },
+      { id: 'autumn', name: 'Otoño', cost: 8, top: '#ffb347', mid: '#f07a28', bot: '#b8431a', stroke: '#6b2408', vein: 'rgba(255, 232, 180, 0.8)', stem: '#7a3a12', accent: '#ffd23f' },
+      { id: 'sakura', name: 'Pétalo Sakura', cost: 15, top: '#ffd6e8', mid: '#ff9cc6', bot: '#e0609a', stroke: '#8c2858', vein: 'rgba(255, 245, 250, 0.85)', stem: '#8c2858', accent: '#ffffff' },
+      { id: 'ice', name: 'Cristal de Hielo', cost: 24, top: '#e6fdff', mid: '#8ee8ff', bot: '#3aa8e0', stroke: '#1a5c8c', vein: 'rgba(255, 255, 255, 0.9)', stem: '#1a5c8c', accent: '#c8f6ff' },
+      { id: 'night', name: 'Nebulosa', cost: 32, top: '#b18cff', mid: '#6d3fd6', bot: '#2e1478', stroke: '#160842', vein: 'rgba(255, 236, 140, 0.85)', stem: '#2e1478', accent: '#ffe066' },
+      { id: 'gold', name: 'Hoja de Oro', cost: 45, top: '#fff3a8', mid: '#ffd23f', bot: '#c98a0c', stroke: '#6b4100', vein: 'rgba(255, 255, 230, 0.9)', stem: '#6b4100', accent: '#ffffff' }
+    ];
+
+    // Micro-missions: 3 random short objectives per run. Targets scale with map tier.
+    const MISSION_DEFS = [
+      { id: 'jumps', icon: '🛝', short: 'Rampas', targets: [2, 3, 4, 5], text: (t) => `Salta ${t} rampas` },
+      { id: 'coins', icon: '🪙', short: 'Monedas', targets: [120, 150, 200, 260], text: (t) => `Junta ${t} monedas` },
+      { id: 'dodgeStreak', icon: '💨', short: 'Seguidos', targets: [4, 5, 6, 8], text: (t) => `Esquiva ${t} obstáculos seguidos` },
+      { id: 'gems', icon: '💎', short: 'Gemas', targets: [2, 3, 4, 5], text: (t) => `Consigue ${t} gemas` },
+      { id: 'nearMiss', icon: '🔥', short: 'Roces', targets: [2, 3, 4, 6], text: (t) => `Haz ${t} roces al límite` },
+      { id: 'boosts', icon: '🌊', short: 'Corrientes', targets: [3, 4, 5, 7], text: (t) => `Usa ${t} corrientes rápidas` },
+      { id: 'air', icon: '🪂', short: 'Aire', unit: 's', targets: [3, 4, 5, 7], text: (t) => `Vuela ${t} s en el aire` },
+      { id: 'distance', icon: '📏', short: 'Distancia', unit: 'm', targets: [600, 900, 1200, 1500], text: (t) => `Recorre ${t} m` },
+      { id: 'noHit', icon: '🛡️', short: 'Sin chocar', unit: 'm', targets: [300, 450, 600, 800], text: (t) => `Llega a ${t} m sin chocar` },
+      { id: 'powerups', icon: '🧲', short: 'Power-ups', targets: [1, 2, 2, 3], text: (t) => (t === 1 ? 'Recoge 1 power-up' : `Recoge ${t} power-ups`) }
+    ];
+    const MISSION_REWARD_GEMS = 2;
+    const MISSION_ALL_BONUS_GEMS = 3;
+
     // =========================================================================
     // PERSISTENCE
     // =========================================================================
     function defaultSave() {
+      const maps = {};
+      for (const m of MAPS) {
+        maps[m.id] = { best: 0, done: false, unlocked: m.unlockCost === 0 };
+      }
       return {
         coins: 0,
         gems: 0,
@@ -1464,7 +1977,13 @@
           liana: 1,
           hoja: 1,
           ingresos: 1
-        }
+        },
+        maps,
+        selectedMap: 'arroyo',
+        koalaSkin: 'classic',
+        leafSkin: 'classic',
+        ownedKoala: ['classic'],
+        ownedLeaf: ['classic']
       };
     }
 
@@ -1473,22 +1992,60 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return defaultSave();
         const parsed = JSON.parse(raw);
-        const def = defaultSave();
-        return {
-          coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins)) : 0,
-          gems: Number.isFinite(parsed.gems) ? Math.max(0, Math.floor(parsed.gems)) : 0,
-          bestDist: Number.isFinite(parsed.bestDist) ? Math.max(0, Math.floor(parsed.bestDist)) : 0,
-          map1Completed: Boolean(parsed.map1Completed),
-          sound: parsed.sound !== false,
-          levels: {
-            liana: clampInt(parsed.levels?.liana ?? 1, 1, MAX_LVL),
-            hoja: clampInt(parsed.levels?.hoja ?? 1, 1, MAX_LVL),
-            ingresos: clampInt(parsed.levels?.ingresos ?? 1, 1, MAX_LVL)
-          }
+        const s = defaultSave();
+        const finiteInt = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+        s.coins = finiteInt(parsed.coins);
+        s.gems = finiteInt(parsed.gems);
+        s.sound = parsed.sound !== false;
+        s.levels = {
+          liana: clampInt(parsed.levels?.liana ?? 1, 1, MAX_LVL),
+          hoja: clampInt(parsed.levels?.hoja ?? 1, 1, MAX_LVL),
+          ingresos: clampInt(parsed.levels?.ingresos ?? 1, 1, MAX_LVL)
         };
+        for (const m of MAPS) {
+          const p = parsed.maps?.[m.id];
+          if (p) {
+            s.maps[m.id] = {
+              best: finiteInt(p.best),
+              done: Boolean(p.done),
+              unlocked: Boolean(p.unlocked) || m.unlockCost === 0
+            };
+          }
+        }
+        // Migrate v1 single-map fields
+        s.maps.arroyo.best = Math.max(s.maps.arroyo.best, finiteInt(parsed.bestDist));
+        if (parsed.map1Completed) s.maps.arroyo.done = true;
+        s.bestDist = s.maps.arroyo.best;
+        s.map1Completed = s.maps.arroyo.done;
+        if (MAPS.some((m) => m.id === parsed.selectedMap)) s.selectedMap = parsed.selectedMap;
+
+        const validK = new Set(KOALA_SKINS.map((k) => k.id));
+        const validL = new Set(LEAF_SKINS.map((k) => k.id));
+        s.ownedKoala = Array.from(new Set(['classic', ...(Array.isArray(parsed.ownedKoala) ? parsed.ownedKoala : [])])).filter((id) => validK.has(id));
+        s.ownedLeaf = Array.from(new Set(['classic', ...(Array.isArray(parsed.ownedLeaf) ? parsed.ownedLeaf : [])])).filter((id) => validL.has(id));
+        s.koalaSkin = s.ownedKoala.includes(parsed.koalaSkin) ? parsed.koalaSkin : 'classic';
+        s.leafSkin = s.ownedLeaf.includes(parsed.leafSkin) ? parsed.leafSkin : 'classic';
+        return s;
       } catch {
         return defaultSave();
       }
+    }
+
+    function curMap() {
+      return MAPS.find((m) => m.id === save.selectedMap) || MAPS[0];
+    }
+
+    function isPrevMapDone(map) {
+      const i = MAPS.indexOf(map);
+      return i <= 0 || save.maps[MAPS[i - 1].id].done;
+    }
+
+    function activeKoalaSkin() {
+      return KOALA_SKINS.find((k) => k.id === save.koalaSkin) || KOALA_SKINS[0];
+    }
+
+    function activeLeafSkin() {
+      return LEAF_SKINS.find((k) => k.id === save.leafSkin) || LEAF_SKINS[0];
     }
 
     function persistSave() {
@@ -1693,6 +2250,12 @@
         this.noise(0.24, 0.09, 1900);
       }
 
+      missionDone() {
+        this.tone(587, 587, 0.08, 'triangle', 0.12, 0);
+        this.tone(880, 880, 0.10, 'triangle', 0.12, 0.06);
+        this.tone(1174, 1318, 0.20, 'sine', 0.12, 0.12);
+      }
+
       goal() {
         const notes = [523, 659, 784, 1046, 784, 1046];
         const delays = [0, 0.09, 0.18, 0.28, 0.42, 0.52];
@@ -1705,7 +2268,7 @@
     const sfx = new SoundFX();
 
     // =========================================================================
-    // DETERMINISTIC TRACK GENERATOR — MAP 1 (ARROYO EUCALIPTO)
+    // DETERMINISTIC TRACK GENERATOR — PARAMETRIZED PER MAP
     // =========================================================================
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -1718,9 +2281,12 @@
       };
     }
 
-    function buildMap1Track() {
-      const rng = mulberry32(20261222);
+    function buildTrack(map) {
+      const rng = mulberry32(map.seed);
       const segs = [];
+      const minGap = map.minObsGap;
+      // Same rng consumption as the original generator so Map 1 stays identical
+      const obsType = (p) => (rng() < p ? map.obstacles[0] : map.obstacles[1]);
 
       for (let i = 0; i < NUM_SEGS; i++) {
         segs.push({
@@ -1731,6 +2297,7 @@
           items: [],
           scenery: [],
           boosts: [],
+          hazards: [],
           arch: null,
           clipY: 0,
           p1: null,
@@ -1745,7 +2312,7 @@
         const enter = 14 + Math.floor(rng() * 14);
         const hold = 24 + Math.floor(rng() * 34);
         const exit = 14 + Math.floor(rng() * 14);
-        const amp = (curIdx < 40 ? 1.2 : 3.0) * (rng() < 0.5 ? -1 : 1) * (0.35 + rng() * 0.65);
+        const amp = (curIdx < 40 ? 1.2 : map.curveAmp) * (rng() < 0.5 ? -1 : 1) * (0.35 + rng() * 0.65);
         for (let k = 0; k < enter && curIdx + k < NUM_SEGS; k++) {
           segs[curIdx + k].curve = amp * easeInOutCos(k / enter);
         }
@@ -1786,7 +2353,13 @@
       segs[GOAL_SEG].arch = { type: 'goal', label: 'META 1500m' };
 
       // Place side scenery according to micro-biome
-      for (let i = 2; i < NUM_SEGS - 10; i++) {
+      if (!map.legacyScenery) {
+        for (let i = 2; i < NUM_SEGS - 10; i++) {
+          const kind = biomeAt(map, i * METERS_PER_SEG).scenery;
+          for (const side of [-1, 1]) placeScenery(kind, rng, side, segs[i], i);
+        }
+      }
+      for (let i = 2; map.legacyScenery && i < NUM_SEGS - 10; i++) {
         const meters = i * METERS_PER_SEG;
         const leftSide = -1;
         const rightSide = 1;
@@ -1833,7 +2406,7 @@
       let powerupToggle = 0;
       while (idx < GOAL_SEG - 12) {
         const meters = idx * METERS_PER_SEG;
-        const difficulty = clamp(meters / 1500, 0, 1.4);
+        const difficulty = clamp(meters / 1500 + map.diffBoost, 0, 1.4);
 
         // Place a well-spaced river power-up (alternates magnet & shield so player sees both)
         if (idx >= nextPowerupIdx && idx < GOAL_SEG - 25) {
@@ -1867,9 +2440,13 @@
           // Safe flank obstacle sometimes after initial stretch
           const segTarget = idx + 1;
           const otherLanes = lanes.filter(l => activeLanes.every(a => Math.abs(l - a) > 0.3));
-          if (otherLanes.length > 0 && idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.45) {
+          if (otherLanes.length > 0 && idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= minGap && rng() < 0.45) {
             const blockLane = otherLanes[Math.floor(rng() * otherLanes.length)];
-            segs[segTarget].items.push({ type: rng() < 0.5 ? 'rock' : 'log', x: blockLane, y: 0, hit: false });
+            if (map.hazard === 'whirlpool' && rng() < 0.5) {
+              addWhirlpool(segs, segTarget, blockLane);
+            } else {
+              segs[segTarget].items.push({ type: obsType(0.5), x: blockLane, y: 0, hit: false });
+            }
             lastObsIdx = segTarget;
           }
           idx += len + 11;
@@ -1888,8 +2465,8 @@
           }
           // Obstacle right underneath jump so jumping feels rewarding
           const segTarget = idx + 3;
-          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.6) {
-            segs[segTarget].items.push({ type: 'log', x: lane, y: 0, hit: false });
+          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= minGap && rng() < 0.6) {
+            segs[segTarget].items.push({ type: map.lowObstacle, x: lane, y: 0, hit: false });
             lastObsIdx = segTarget;
           }
           idx += 16;
@@ -1909,12 +2486,12 @@
           }
           // One avoidable obstacle offset from coin line
           const segTarget = idx + 3;
-          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= 14 && rng() < 0.55 + difficulty * 0.15) {
+          if (idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= minGap && rng() < 0.55 + difficulty * 0.15) {
             const safeClear = lerp(startLane, endLane, 0.5);
             const candidates = lanes.filter(l => Math.abs(l - safeClear) > 0.42);
             if (candidates.length > 0) {
               segs[segTarget].items.push({
-                type: rng() < 0.55 ? 'rock' : 'log',
+                type: obsType(0.55),
                 x: candidates[Math.floor(rng() * candidates.length)],
                 y: 0,
                 hit: false
@@ -1926,12 +2503,16 @@
         } else {
           // Obstacle slalom (never block all 3 lanes!)
           const safeLane = lanes[Math.floor(rng() * 3)];
-          if (idx >= 28 && idx < GOAL_SEG - 6 && idx - lastObsIdx >= 14) {
+          if (idx >= 28 && idx < GOAL_SEG - 6 && idx - lastObsIdx >= minGap) {
             const blocked = lanes.filter(l => l !== safeLane);
             const blockCount = rng() < 0.28 + difficulty * 0.2 ? 2 : 1;
             for (let b = 0; b < blockCount; b++) {
               const obsX = blocked[b] + (rng() - 0.5) * 0.08;
-              segs[idx].items.push({ type: rng() < 0.58 ? 'rock' : 'log', x: obsX, y: 0, hit: false });
+              if (map.hazard === 'whirlpool' && b === 1 && rng() < 0.6) {
+                addWhirlpool(segs, idx, blocked[b]);
+              } else {
+                segs[idx].items.push({ type: obsType(0.58), x: obsX, y: 0, hit: false });
+              }
             }
             lastObsIdx = idx;
           }
@@ -1950,14 +2531,70 @@
         }
       }
 
+      // Crocodiles sway gently around their lane (never enough to close the safe lane)
+      for (const seg of segs) {
+        for (const it of seg.items) {
+          if (it.type === 'croc') {
+            it.baseX = it.x;
+            it.phase = rng() * Math.PI * 2;
+            it.swayAmp = 0.12 + rng() * 0.06;
+          }
+        }
+      }
+
       return segs;
+    }
+
+    function addWhirlpool(segs, center, x) {
+      for (let k = -1; k <= 1; k++) {
+        const s = segs[center + k];
+        if (s) s.hazards.push({ type: 'whirlpool', x, w: 0.46, center: k === 0 });
+      }
+    }
+
+    function biomeAt(map, meters) {
+      let b = map.biomes[0];
+      for (const cand of map.biomes) {
+        if (meters >= cand.start) b = cand;
+      }
+      return b;
+    }
+
+    function placeScenery(kind, rng, side, seg, i) {
+      const push = (type, xMin, xRange, sMin, sRange) => {
+        seg.scenery.push({ type, x: side * (xMin + rng() * xRange), s: sMin + rng() * sRange });
+      };
+      if (kind === 'mangrove') {
+        if (rng() < 0.34) push('mangrove', 1.5, 1.4, 0.85, 0.5);
+        else if (rng() < 0.2) push('fern', 1.12, 0.3, 0.8, 0.5);
+        else if (rng() < 0.12) push('palm', 1.6, 1.3, 0.9, 0.4);
+      } else if (kind === 'jungle') {
+        if (rng() < 0.36) push('palm', 1.5, 1.5, 0.85, 0.5);
+        else if (rng() < 0.24) push('fern', 1.1, 0.35, 0.85, 0.5);
+        else if (rng() < 0.1) push('hut', 2.1, 0.6, 0.95, 0.2);
+      } else if (kind === 'swamp') {
+        if (rng() < 0.3) push('mangrove', 1.5, 1.5, 0.9, 0.5);
+        else if (rng() < 0.18) push('reeds', 1.1, 0.16, 0.85, 0.4);
+        else if (rng() < 0.1) push('lantern', 1.28, 0, 1, 0);
+      } else if (kind === 'pines') {
+        if (rng() < 0.42) push(rng() < 0.6 ? 'snowpine' : 'pine', 1.5, 1.5, 0.85, 0.55);
+        else if (rng() < 0.08) push('igloo', 2.1, 0.7, 0.9, 0.25);
+        else if (i % 5 === 0 && rng() < 0.5) push('lantern', 1.28, 0, 1, 0);
+      } else if (kind === 'ice') {
+        if (rng() < 0.3) push('iceCrystal', 1.4, 1.4, 0.8, 0.6);
+        else if (rng() < 0.24) push('snowpine', 1.6, 1.4, 0.8, 0.45);
+        else if (rng() < 0.07) push('igloo', 2.1, 0.7, 0.9, 0.25);
+      } else if (kind === 'crystal') {
+        if (rng() < 0.4) push('iceCrystal', 1.4, 1.5, 0.9, 0.7);
+        else if (rng() < 0.14) push('snowpine', 1.7, 1.3, 0.8, 0.4);
+      }
     }
 
     // =========================================================================
     // GAME STATE
     // =========================================================================
     let save = loadSave();
-    let track = buildMap1Track();
+    let track = buildTrack(curMap());
 
     const state = {
       mode: 'hub', // 'hub' | 'launch' | 'playing' | 'summary'
@@ -2011,6 +2648,21 @@
       distMeters: 0,
       lastDistMilestone: 0,
 
+      // Missions & map hazards
+      runMissions: [],
+      runMissionGems: 0,
+      missionJumps: 0,
+      missionDodgeStreak: 0,
+      missionBestDodge: 0,
+      missionNearMiss: 0,
+      missionBoosts: 0,
+      missionPowerups: 0,
+      missionHitCount: 0,
+      missionNoHitDist: 0,
+      lastBoostSeg: -1,
+      whirlpoolTimer: 0,
+      skinTab: 'koala',
+
       // Banner popup
       bannerText: '',
       bannerTimer: 0,
@@ -2033,7 +2685,7 @@
 
     // DOM References
     const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    let ctx = canvas.getContext('2d');
     const el = {
       hubHud: document.getElementById('hubHud'),
       launchHud: document.getElementById('launchHud'),
@@ -2045,6 +2697,21 @@
       hubGems: document.getElementById('hubGems'),
       hubRecord: document.getElementById('hubRecord'),
       map1Check: document.getElementById('map1Check'),
+      mapBadge: document.getElementById('mapBadge'),
+      mapName: document.getElementById('mapName'),
+      mapPrevBtn: document.getElementById('mapPrevBtn'),
+      mapNextBtn: document.getElementById('mapNextBtn'),
+      mapLockNote: document.getElementById('mapLockNote'),
+      skinsBtn: document.getElementById('skinsBtn'),
+      skinsModal: document.getElementById('skinsModal'),
+      skinsGems: document.getElementById('skinsGems'),
+      skinTabKoala: document.getElementById('skinTabKoala'),
+      skinTabLeaf: document.getElementById('skinTabLeaf'),
+      skinGrid: document.getElementById('skinGrid'),
+      skinsCloseBtn: document.getElementById('skinsCloseBtn'),
+      launchMissions: document.getElementById('launchMissions'),
+      missionTracker: document.getElementById('missionTracker'),
+      summaryMissions: document.getElementById('summaryMissions'),
       playBtn: document.getElementById('playBtn'),
 
       cardLiana: document.getElementById('cardLiana'),
@@ -2161,13 +2828,78 @@
       }
     }
 
+    function canUnlockMap(map) {
+      return isPrevMapDone(map) || save.gems >= map.unlockCost;
+    }
+
+    function selectMapDelta(delta) {
+      const idx = MAPS.indexOf(curMap());
+      const next = (idx + delta + MAPS.length) % MAPS.length;
+      save.selectedMap = MAPS[next].id;
+      persistSave();
+      track = buildTrack(curMap());
+      syncHubUI();
+    }
+
+    function unlockSelectedMap() {
+      const map = curMap();
+      const mp = save.maps[map.id];
+      if (mp.unlocked) return true;
+      if (isPrevMapDone(map)) {
+        mp.unlocked = true;
+        persistSave();
+        sfx.upgrade();
+        syncHubUI();
+        return true;
+      }
+      if (save.gems >= map.unlockCost) {
+        save.gems -= map.unlockCost;
+        mp.unlocked = true;
+        persistSave();
+        sfx.upgrade();
+        syncHubUI();
+        return true;
+      }
+      return false;
+    }
+
     function syncHubUI() {
       const st = getStats();
+      const map = curMap();
+      const mp = save.maps[map.id];
+      const idx = MAPS.indexOf(map);
+
       el.hubCoins.textContent = formatNum(save.coins);
       el.hubGems.textContent = formatNum(save.gems);
       el.launchCoins.textContent = formatNum(save.coins);
-      el.hubRecord.textContent = `Récord: ${save.bestDist} m · Meta: 1500 m`;
-      el.map1Check.classList.toggle('hidden', !save.map1Completed);
+      el.mapName.textContent = `MAPA ${map.num} · ${map.name.toUpperCase()}`;
+      el.mapBadge.classList.toggle('locked', !mp.unlocked);
+      el.map1Check.classList.toggle('hidden', !mp.done);
+      el.hubRecord.textContent = `Récord: ${mp.best} m · Meta: 1500 m`;
+
+      if (mp.unlocked) {
+        el.mapLockNote.classList.add('hidden');
+        el.playBtn.textContent = '▶ JUGAR';
+        el.playBtn.classList.remove('locked', 'amber');
+        el.playBtn.classList.add('green');
+        el.playBtn.disabled = false;
+      } else {
+        const prev = MAPS[idx - 1];
+        if (isPrevMapDone(map)) {
+          el.mapLockNote.textContent = `¡Desbloqueado por completar Mapa ${prev.num}!`;
+          el.playBtn.textContent = '🔓 DESBLOQUEAR GRATIS';
+          el.playBtn.classList.remove('green');
+          el.playBtn.classList.add('amber', 'locked');
+          el.playBtn.disabled = false;
+        } else {
+          el.mapLockNote.textContent = `Completa Mapa ${prev.num} o usa ${map.unlockCost} 💎`;
+          el.playBtn.textContent = `🔓 ${map.unlockCost} 💎`;
+          el.playBtn.classList.remove('green');
+          el.playBtn.classList.add('amber', 'locked');
+          el.playBtn.disabled = save.gems < map.unlockCost;
+        }
+        el.mapLockNote.classList.remove('hidden');
+      }
 
       renderUpgradeCard('liana', el.lvlLiana, el.statLiana, el.pipsLiana, el.buyLiana, el.cardLiana, `${Math.round(st.launchMaxSpeed)} km/h`);
       renderUpgradeCard('hoja', el.lvlHoja, el.statHoja, el.pipsHoja, el.buyHoja, el.cardHoja, `Máx ${Math.round(st.sledMaxSpeed)}`);
@@ -2207,6 +2939,107 @@
     }
 
     // =========================================================================
+    // SKINS SHOP
+    // =========================================================================
+    function openSkinsModal() {
+      sfx.unlock();
+      state.paused = true;
+      clearInputs();
+      el.skinsModal.classList.remove('hidden');
+      renderSkinsModal();
+    }
+
+    function closeSkinsModal() {
+      sfx.unlock();
+      state.paused = false;
+      el.skinsModal.classList.add('hidden');
+      syncHubUI();
+    }
+
+    function drawSkinPreview(cv, kind, skin) {
+      const pctx = cv.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = 76;
+      cv.width = size * dpr;
+      cv.height = size * dpr;
+      pctx.save();
+      pctx.scale(dpr, dpr);
+      // Temporarily swap global ctx? Safer to wrap via saved ref
+      const prevCtx = ctx;
+      try {
+        ctx = pctx;
+        if (kind === 'koala') {
+          drawKoalaFront(size * 0.5, size * 0.88, 0.72, 0.5, skin);
+        } else {
+          drawLeafSled(size * 0.5, size * 0.52, 0.62, save.levels.hoja, true, -0.18, 1, skin);
+        }
+      } finally {
+        ctx = prevCtx;
+        pctx.restore();
+      }
+    }
+
+    function renderSkinsModal() {
+      el.skinsGems.textContent = formatNum(save.gems);
+      el.skinTabKoala.classList.toggle('active', state.skinTab === 'koala');
+      el.skinTabLeaf.classList.toggle('active', state.skinTab === 'leaf');
+      el.skinGrid.innerHTML = '';
+
+      const isKoala = state.skinTab === 'koala';
+      const list = isKoala ? KOALA_SKINS : LEAF_SKINS;
+      const owned = isKoala ? save.ownedKoala : save.ownedLeaf;
+      const equippedId = isKoala ? save.koalaSkin : save.leafSkin;
+
+      for (const skin of list) {
+        const isOwned = owned.includes(skin.id);
+        const isEq = equippedId === skin.id;
+        const card = document.createElement('div');
+        card.className = 'skin-item' + (isEq ? ' equipped' : (!isOwned ? ' locked' : ''));
+
+        const cv = document.createElement('canvas');
+        drawSkinPreview(cv, isKoala ? 'koala' : 'leaf', skin);
+        card.appendChild(cv);
+
+        const nm = document.createElement('div');
+        nm.className = 'skin-name';
+        nm.textContent = skin.name;
+        card.appendChild(nm);
+
+        const btn = document.createElement('button');
+        btn.className = 'action-btn skin-btn ' + (isEq ? 'green' : (isOwned ? 'blue' : 'amber'));
+        if (isEq) {
+          btn.textContent = '✓ EN USO';
+          btn.disabled = true;
+        } else if (isOwned) {
+          btn.textContent = 'EQUIPAR';
+        } else {
+          btn.textContent = `${skin.cost} 💎`;
+          btn.disabled = save.gems < skin.cost;
+        }
+        btn.addEventListener('click', () => {
+          sfx.unlock();
+          if (isOwned) {
+            if (isKoala) save.koalaSkin = skin.id;
+            else save.leafSkin = skin.id;
+            persistSave();
+            sfx.upgrade();
+            renderSkinsModal();
+          } else if (save.gems >= skin.cost) {
+            save.gems -= skin.cost;
+            owned.push(skin.id);
+            if (isKoala) save.koalaSkin = skin.id;
+            else save.leafSkin = skin.id;
+            persistSave();
+            sfx.upgrade();
+            renderSkinsModal();
+          }
+        });
+        card.appendChild(btn);
+        el.skinGrid.appendChild(card);
+      }
+    }
+
+    // =========================================================================
     // MODE SWITCHING
     // =========================================================================
     function setMode(next) {
@@ -2215,6 +3048,7 @@
       clearInputs();
       el.settingsModal.classList.add('hidden');
       el.summaryModal.classList.add('hidden');
+      if (el.skinsModal) el.skinsModal.classList.add('hidden');
 
       el.hubHud.classList.toggle('hidden', next !== 'hub');
       el.launchHud.classList.toggle('hidden', next !== 'launch');
@@ -2231,8 +3065,102 @@
       }
     }
 
+    function rollRunMissions() {
+      const mapIdx = MAPS.indexOf(curMap());
+      const pool = [...MISSION_DEFS];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      state.runMissions = pool.slice(0, 3).map((def) => {
+        const tIdx = Math.min(def.targets.length - 1, mapIdx + (Math.random() < 0.35 ? 1 : 0));
+        const target = def.targets[tIdx];
+        return { id: def.id, icon: def.icon, short: def.short, unit: def.unit || '', text: def.text(target), target, progress: 0, done: false };
+      });
+    }
+
+    function missionValue(id) {
+      switch (id) {
+        case 'jumps': return state.missionJumps;
+        case 'coins': return state.runCoins + state.runAirBonus;
+        case 'dodgeStreak': return state.missionBestDodge;
+        case 'gems': return state.runGems;
+        case 'nearMiss': return state.missionNearMiss;
+        case 'boosts': return state.missionBoosts;
+        case 'air': return Math.floor(state.runAirTotal);
+        case 'distance': return Math.floor(state.distMeters);
+        case 'noHit': return Math.floor(state.missionNoHitDist);
+        case 'powerups': return state.missionPowerups;
+        default: return 0;
+      }
+    }
+
+    function checkMissions() {
+      let changed = false;
+      for (const m of state.runMissions) {
+        const val = Math.min(m.target, missionValue(m.id));
+        if (val !== m.progress) {
+          m.progress = val;
+          changed = true;
+        }
+        if (!m.done && val >= m.target) {
+          m.done = true;
+          changed = true;
+          state.runMissionGems += MISSION_REWARD_GEMS;
+          sfx.missionDone();
+          spawnFloatingText(`✓ ${m.short} +${MISSION_REWARD_GEMS}💎`, state.width * 0.5, state.height * 0.44, '#7af7ff');
+          spawnSparkle(state.width * 0.5, state.height * 0.44, '#6bff95');
+        }
+      }
+      if (changed) renderMissionTracker();
+    }
+
+    function renderLaunchMissions() {
+      if (!el.launchMissions) return;
+      el.launchMissions.innerHTML = '';
+      const title = document.createElement('div');
+      title.className = 'mission-board-title';
+      title.textContent = 'MISIONES DE LA RONDA';
+      el.launchMissions.appendChild(title);
+      for (const m of state.runMissions) {
+        const row = document.createElement('div');
+        row.className = 'mission-row';
+        row.innerHTML = `<span class="m-icon">${m.icon}</span><span class="m-text">${m.text}</span><span class="m-reward">+${MISSION_REWARD_GEMS}💎</span>`;
+        el.launchMissions.appendChild(row);
+      }
+    }
+
+    function renderMissionTracker() {
+      if (!el.missionTracker) return;
+      el.missionTracker.innerHTML = '';
+      for (const m of state.runMissions) {
+        const chip = document.createElement('div');
+        chip.className = m.done ? 'mission-chip done' : 'mission-chip';
+        chip.textContent = m.done ? `✓ ${m.short}` : `${m.icon} ${m.progress}/${m.target}${m.unit}`;
+        el.missionTracker.appendChild(chip);
+      }
+    }
+
+    function renderSummaryMissions(allDoneBonus) {
+      if (!el.summaryMissions) return;
+      el.summaryMissions.innerHTML = '';
+      for (const m of state.runMissions) {
+        const row = document.createElement('div');
+        row.className = m.done ? 'summary-mission done' : 'summary-mission';
+        const prog = m.done ? `✓ +${MISSION_REWARD_GEMS}💎` : `${m.progress}/${m.target}${m.unit}`;
+        row.innerHTML = `<span>${m.icon}</span><span class="m-text">${m.text}</span><span class="m-prog">${prog}</span>`;
+        el.summaryMissions.appendChild(row);
+      }
+      if (allDoneBonus > 0) {
+        const bonus = document.createElement('div');
+        bonus.className = 'summary-mission done';
+        bonus.innerHTML = `<span>🏆</span><span class="m-text">¡Todas completadas!</span><span class="m-prog">+${allDoneBonus}💎</span>`;
+        el.summaryMissions.appendChild(bonus);
+      }
+    }
+
     function resetRunState() {
-      track = buildMap1Track();
+      track = buildTrack(curMap());
       state.posZ = 0;
       state.playerX = 0;
       state.steerVel = 0;
@@ -2260,6 +3188,20 @@
       state.runAirBonus = 0;
       state.distMeters = 0;
       state.lastDistMilestone = 0;
+      state.runMissionGems = 0;
+      state.missionJumps = 0;
+      state.missionDodgeStreak = 0;
+      state.missionBestDodge = 0;
+      state.missionNearMiss = 0;
+      state.missionBoosts = 0;
+      state.missionPowerups = 0;
+      state.missionHitCount = 0;
+      state.missionNoHitDist = 0;
+      state.lastBoostSeg = -1;
+      state.whirlpoolTimer = 0;
+      rollRunMissions();
+      renderLaunchMissions();
+      renderMissionTracker();
       state.pullPower = 0;
       state.pullTarget = 0;
       state.isPulling = false;
@@ -2308,16 +3250,24 @@
     }
 
     function finishRun() {
+      const map = curMap();
+      const mp = save.maps[map.id];
       const dist = state.goalCelebrated ? 1500 : Math.floor(state.distMeters);
-      const isNewRecord = dist > save.bestDist;
+      const isNewRecord = dist > mp.best;
       const reachedGoal = state.goalCelebrated || dist >= 1500;
       const st = getStats();
       const totalCoins = Math.round((state.runCoins + state.runAirBonus) * st.incomeMult);
+      checkMissions();
+      const allDone = state.runMissions.length > 0 && state.runMissions.every((m) => m.done);
+      const allBonus = allDone ? MISSION_ALL_BONUS_GEMS : 0;
+      const totalGems = state.runGems + state.runMissionGems + allBonus;
 
       save.coins += totalCoins;
-      save.gems += state.runGems;
-      if (isNewRecord) save.bestDist = dist;
-      if (reachedGoal) save.map1Completed = true;
+      save.gems += totalGems;
+      if (isNewRecord) mp.best = dist;
+      if (reachedGoal) mp.done = true;
+      save.bestDist = save.maps.arroyo.best;
+      save.map1Completed = save.maps.arroyo.done;
       persistSave();
 
       state.mode = 'summary';
@@ -2325,16 +3275,17 @@
       el.playingHud.classList.add('hidden');
       el.summaryModal.classList.remove('hidden');
 
-      el.summaryTitle.textContent = reachedGoal ? '¡MAPA 1 COMPLETADO!' : '¡GRAN DESCENSO!';
+      el.summaryTitle.textContent = reachedGoal ? `¡MAPA ${map.num} COMPLETADO!` : '¡GRAN DESCENSO!';
       el.summaryTitle.classList.toggle('win', reachedGoal);
       el.newRecordPill.classList.toggle('hidden', !isNewRecord);
       el.sumDist.textContent = `${dist} m`;
-      el.sumBest.textContent = `${save.bestDist} m`;
+      el.sumBest.textContent = `${mp.best} m`;
       el.sumSpeed.textContent = `${Math.round(state.maxRunSpeed)} km/h`;
       el.sumAir.textContent = `${state.runAirTotal.toFixed(1)} s`;
       el.sumCoins.textContent = `+${totalCoins}`;
       el.sumMult.textContent = `×${st.incomeMult.toFixed(1)}`;
-      el.sumGems.textContent = `+${state.runGems}`;
+      el.sumGems.textContent = `+${totalGems}`;
+      renderSummaryMissions(allBonus);
       el.upgradeBadge.classList.toggle('hidden', !canAffordAnyUpgrade());
 
       if (reachedGoal && !state.goalCelebrated) sfx.goal();
@@ -2441,7 +3392,7 @@
       if (state.mode === 'hub' && state.hubSwipePointerId === e.pointerId) {
         if (state.hubSwipeStartY - e.clientY > 48) {
           state.hubSwipePointerId = null;
-          setMode('launch');
+          if (save.maps[curMap().id].unlocked) setMode('launch');
         }
       } else if (state.mode === 'launch' && state.isPulling && state.pullPointerId === e.pointerId) {
         const maxDrag = Math.min(180, Math.max(105, state.height * 0.27));
@@ -2480,7 +3431,10 @@
       }
       sfx.unlock();
       if (state.paused) {
-        if (e.key === 'Escape') closeSettings();
+        if (e.key === 'Escape') {
+          if (!el.skinsModal.classList.contains('hidden')) closeSkinsModal();
+          else closeSettings();
+        }
         return;
       }
       if (e.key === 'Escape' && state.mode === 'playing') {
@@ -2499,7 +3453,7 @@
         state.launchKeyDown = true;
       }
       if (state.mode === 'hub' && (e.key === 'Enter' || e.key === 'ArrowUp' || e.key === ' ')) {
-        setMode('launch');
+        if (save.maps[curMap().id].unlocked) setMode('launch');
       }
     });
 
@@ -2524,7 +3478,20 @@
     });
 
     // Buttons
-    el.playBtn.addEventListener('click', () => { sfx.unlock(); setMode('launch'); });
+    el.playBtn.addEventListener('click', () => {
+      sfx.unlock();
+      if (!save.maps[curMap().id].unlocked) {
+        if (unlockSelectedMap()) return;
+        return;
+      }
+      setMode('launch');
+    });
+    el.mapPrevBtn.addEventListener('click', () => { sfx.unlock(); selectMapDelta(-1); });
+    el.mapNextBtn.addEventListener('click', () => { sfx.unlock(); selectMapDelta(1); });
+    el.skinsBtn.addEventListener('click', openSkinsModal);
+    el.skinsCloseBtn.addEventListener('click', closeSkinsModal);
+    el.skinTabKoala.addEventListener('click', () => { sfx.unlock(); state.skinTab = 'koala'; renderSkinsModal(); });
+    el.skinTabLeaf.addEventListener('click', () => { sfx.unlock(); state.skinTab = 'leaf'; renderSkinsModal(); });
     el.backToHubBtn.addEventListener('click', () => { sfx.unlock(); setMode('hub'); });
     el.buyLiana.addEventListener('click', () => buyUpgrade('liana'));
     el.buyHoja.addEventListener('click', () => buyUpgrade('hoja'));
@@ -2647,13 +3614,14 @@
     // BIOME COLOR SAMPLING
     // =========================================================================
     function getBiomePalette(meters) {
-      let a = BIOMES[0];
-      let b = BIOMES[0];
+      const list = curMap().biomes;
+      let a = list[0];
+      let b = list[0];
       let t = 0;
-      for (let i = 0; i < BIOMES.length - 1; i++) {
-        if (meters >= BIOMES[i].start) {
-          a = BIOMES[i];
-          b = BIOMES[i + 1];
+      for (let i = 0; i < list.length - 1; i++) {
+        if (meters >= list[i].start) {
+          a = list[i];
+          b = list[i + 1];
           const fadeStart = b.start - 70;
           if (meters > fadeStart) {
             t = clamp((meters - fadeStart) / 70, 0, 1);
@@ -2662,8 +3630,8 @@
           }
         }
       }
-      if (meters >= BIOMES[BIOMES.length - 1].start) {
-        a = BIOMES[BIOMES.length - 1];
+      if (meters >= list[list.length - 1].start) {
+        a = list[list.length - 1];
         b = a;
         t = 0;
       }
@@ -2693,6 +3661,7 @@
       el.launchBarFill.style.width = `${pct}%`;
       el.launchTag.classList.toggle('show', isPerf);
       el.dragGuide.classList.toggle('hidden-soft', state.pullPower > 0.08);
+      if (el.launchMissions) el.launchMissions.classList.toggle('hidden-soft', state.pullPower > 0.08);
     }
 
     function updatePlayingHUD() {
@@ -2724,6 +3693,7 @@
         el.magnetPill.textContent = `🧲 ${Math.ceil(state.magnetTimer)}s`;
       }
       el.shieldPill.classList.toggle('hidden', !state.hasShield);
+      checkMissions();
     }
 
     function update(dt) {
@@ -2824,6 +3794,8 @@
       state.doubleBoostTimer = Math.max(0, state.doubleBoostTimer - dt);
       state.nearMissFlash = Math.max(0, state.nearMissFlash - dt);
       state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+      state.whirlpoolTimer = Math.max(0, state.whirlpoolTimer - dt);
+      if (state.missionHitCount === 0) state.missionNoHitDist = Math.max(state.missionNoHitDist, state.distMeters);
       if (state.comboTimer > 0) {
         state.comboTimer -= dt;
         if (state.comboTimer <= 0) {
@@ -2949,10 +3921,25 @@
 
       for (let i = checkFrom; i <= checkTo; i++) {
         const s = track[i];
+        // Whirlpool hazards (Glaciar Austral)
+        if (i >= playerSegIdx && s.hazards && state.airY <= 10) {
+          for (const hz of s.hazards) {
+            if (Math.abs(state.playerX - hz.x) < hz.w * 0.72) {
+              if (state.whirlpoolTimer <= 0.05) showBanner('¡REMOLINO!', 0.7);
+              state.whirlpoolTimer = 0.25;
+              state.speed = Math.max(12, state.speed - 38 * dt);
+              state.playerX = lerp(state.playerX, hz.x, Math.min(1, dt * 1.6));
+            }
+          }
+        }
         // Boost patches (single & double rapids)
         if (i >= playerSegIdx && s.boosts && state.airY <= 12) {
           for (const b of s.boosts) {
             if (Math.abs(state.playerX - b.x) < b.w * 0.72) {
+              if (i - state.lastBoostSeg > 6) {
+                state.lastBoostSeg = i;
+                state.missionBoosts += 1;
+              }
               if (b.double) {
                 if (state.doubleBoostTimer <= 0.15) {
                   sfx.doubleBoost();
@@ -2974,7 +3961,17 @@
         }
         // Items
         for (const it of s.items) {
+          if (it.type === 'croc' && it.baseX !== undefined) {
+            it.x = it.baseX + Math.sin(state.time * 1.8 + it.phase) * it.swayAmp;
+          }
           if (it.collected || it.hit || it.used) continue;
+          if (i < playerSegIdx && isObstacle(it.type) && !it.dodged) {
+            it.dodged = true;
+            state.missionDodgeStreak += 1;
+            if (state.missionDodgeStreak > state.missionBestDodge) {
+              state.missionBestDodge = state.missionDodgeStreak;
+            }
+          }
           const dx = Math.abs(state.playerX - it.x);
           const coinRange = state.magnetTimer > 0 ? 0.56 : 0.34;
           const gemRange = state.magnetTimer > 0 ? 0.56 : 0.36;
@@ -2992,6 +3989,7 @@
             spawnFloatingText('+1 💎', state.width * 0.5, state.height * 0.55, '#64f6ff');
           } else if (it.type === 'magnet' && dx < 0.40 && Math.abs(state.airY - it.y) < 82) {
             it.collected = true;
+            state.missionPowerups += 1;
             state.magnetTimer = 8.5;
             sfx.powerup('magnet');
             showBanner('¡IMÁN DE MONEDAS!', 1.3);
@@ -2999,6 +3997,7 @@
             spawnFloatingText('🧲 IMÁN', state.width * 0.5, state.height * 0.55, '#ff9eb8');
           } else if (it.type === 'shield' && dx < 0.40 && Math.abs(state.airY - it.y) < 82) {
             it.collected = true;
+            state.missionPowerups += 1;
             if (state.hasShield) {
               state.runCoins += 35;
               spawnFloatingText('+35 🪙', state.width * 0.5, state.height * 0.55, '#72f6ff');
@@ -3012,12 +4011,13 @@
             spawnSparkle(state.width * 0.5 + (it.x - state.playerX) * 140, state.height * 0.66, '#5ef2ff');
           } else if (i >= playerSegIdx && it.type === 'ramp' && dx < 0.42 && state.airY < 26) {
             it.used = true;
+            state.missionJumps += 1;
             state.airVy = 285 + Math.min(180, state.speed * 1.45);
             state.airY = 2;
             state.speed = Math.min(st.sledMaxSpeed + 18, state.speed + 7);
             state.squash = 1.24;
             sfx.jump();
-          } else if (i >= playerSegIdx && (it.type === 'rock' || it.type === 'log') && dx < 0.34 && state.airY < 46) {
+          } else if (i >= playerSegIdx && isObstacle(it.type) && dx < 0.34 && state.airY < 46) {
             if (state.hasShield) {
               it.hit = true;
               state.hasShield = false;
@@ -3046,6 +4046,8 @@
               state.speed = Math.max(0, state.speed * 0.56);
               state.steerVel = (state.playerX >= it.x ? 1 : -1) * 2.2;
               state.invuln = 0.9;
+              state.missionHitCount += 1;
+              state.missionDodgeStreak = 0;
               state.comboStreak = 0;
               state.comboTimer = 0;
               state.shake = 12;
@@ -3056,8 +4058,9 @@
                 spawnWaterSplash(state.width * 0.5, state.height * 0.72, 1.35);
               }
             }
-          } else if ((i === playerSegIdx || i === Math.max(0, playerSegIdx - 1)) && (it.type === 'rock' || it.type === 'log') && !it.hit && !it.nearMissed && state.airY < 52 && dx >= 0.34 && dx <= 0.72) {
+          } else if ((i === playerSegIdx || i === Math.max(0, playerSegIdx - 1)) && isObstacle(it.type) && !it.hit && !it.nearMissed && state.airY < 52 && dx >= 0.34 && dx <= 0.72) {
             it.nearMissed = true;
+            state.missionNearMiss += 1;
             state.comboStreak = Math.min(8, state.comboStreak + 1);
             state.comboTimer = 4.2;
             state.nearMissFlash = 0.28;
@@ -3082,7 +4085,8 @@
         state.distMeters = 1500;
         state.runCoins += 150;
         state.runGems += 3;
-        save.map1Completed = true;
+        save.maps[curMap().id].done = true;
+        save.map1Completed = save.maps.arroyo.done;
         persistSave();
         sfx.goal();
         spawnConfettiBurst(110);
@@ -3130,7 +4134,8 @@
     // =========================================================================
     // SPRITE & CHARACTER DRAWING
     // =========================================================================
-    function drawLeafSled(cx, cy, scale, leafLevel, frontView, tilt = 0, squash = 1) {
+    function drawLeafSled(cx, cy, scale, leafLevel, frontView, tilt = 0, squash = 1, skinOverride = null) {
+      const skin = skinOverride || activeLeafSkin();
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(tilt);
@@ -3142,7 +4147,11 @@
       const isLv6 = leafLevel >= 6;
 
       const mainGrad = ctx.createLinearGradient(0, -18, 0, 22);
-      if (isLv6) {
+      if (!skin.classic) {
+        mainGrad.addColorStop(0, skin.top);
+        mainGrad.addColorStop(0.55, skin.mid);
+        mainGrad.addColorStop(1, skin.bot);
+      } else if (isLv6) {
         mainGrad.addColorStop(0, '#5df090');
         mainGrad.addColorStop(0.55, '#1fb86c');
         mainGrad.addColorStop(1, '#0c7542');
@@ -3198,11 +4207,11 @@
       ctx.fillStyle = mainGrad;
       ctx.fill();
       ctx.lineWidth = 3.2;
-      ctx.strokeStyle = isLv2 ? '#124a20' : '#185923';
+      ctx.strokeStyle = !skin.classic ? skin.stroke : (isLv2 ? '#124a20' : '#185923');
       ctx.stroke();
 
       // Leaf veins
-      ctx.strokeStyle = isLv4 ? 'rgba(235, 255, 190, 0.78)' : 'rgba(195, 248, 175, 0.72)';
+      ctx.strokeStyle = !skin.classic ? skin.vein : (isLv4 ? 'rgba(235, 255, 190, 0.78)' : 'rgba(195, 248, 175, 0.72)');
       ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -3221,7 +4230,7 @@
       }
 
       // Stem / curling tip
-      ctx.strokeStyle = '#3c7a26';
+      ctx.strokeStyle = !skin.classic ? skin.stem : '#3c7a26';
       ctx.lineWidth = 4;
       ctx.beginPath();
       if (frontView) {
@@ -3245,7 +4254,91 @@
       ctx.restore();
     }
 
-    function drawKoalaFront(cx, cy, scale, t) {
+    function drawKoalaHatFront(hat) {
+      if (hat === 'explorer') {
+        ctx.fillStyle = '#b8864a';
+        ctx.strokeStyle = '#523415';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, -65, 28, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(-16, -80, 32, 16, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0533a';
+        ctx.fillRect(-16, -70, 32, 4);
+      } else if (hat === 'flower') {
+        ctx.save();
+        ctx.translate(16, -64);
+        ctx.fillStyle = '#ff7eb6';
+        for (let i = 0; i < 5; i++) {
+          const a = (Math.PI * 2 * i) / 5;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (hat === 'shades') {
+        ctx.fillStyle = '#1b1f29';
+        ctx.strokeStyle = '#9b5cff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-19, -56, 15, 9, 3);
+        ctx.roundRect(4, -56, 15, 9, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-4, -52);
+        ctx.lineTo(4, -52);
+        ctx.stroke();
+      } else if (hat === 'beanie') {
+        ctx.fillStyle = '#3d8bff';
+        ctx.strokeStyle = '#173f8a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, -60, 21, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.roundRect(-22, -64, 44, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -83, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (hat === 'crown') {
+        ctx.fillStyle = '#ffd23f';
+        ctx.strokeStyle = '#7a4a00';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-16, -65);
+        ctx.lineTo(-18, -81);
+        ctx.lineTo(-7, -72);
+        ctx.lineTo(0, -84);
+        ctx.lineTo(7, -72);
+        ctx.lineTo(18, -81);
+        ctx.lineTo(16, -65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ff4f5e';
+        ctx.beginPath();
+        ctx.arc(0, -70, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawKoalaFront(cx, cy, scale, t, skinOverride = null) {
+      const sk = skinOverride || activeKoalaSkin();
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(scale, scale);
@@ -3254,8 +4347,8 @@
       ctx.translate(0, bob);
 
       // Feet resting on leaf
-      ctx.fillStyle = '#737c82';
-      ctx.strokeStyle = '#3c4347';
+      ctx.fillStyle = sk.feet;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 2.6;
       for (const side of [-1, 1]) {
         ctx.beginPath();
@@ -3265,8 +4358,8 @@
       }
 
       // Fluffy Body
-      ctx.fillStyle = '#9aa3a8';
-      ctx.strokeStyle = '#40484d';
+      ctx.fillStyle = sk.fur;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.ellipse(0, -14, 24, 22, 0, 0, Math.PI * 2);
@@ -3274,14 +4367,14 @@
       ctx.stroke();
 
       // Soft belly patch
-      ctx.fillStyle = '#e8eaeb';
+      ctx.fillStyle = sk.belly;
       ctx.beginPath();
       ctx.ellipse(0, -11, 15, 14, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Little arms
-      ctx.fillStyle = '#8d969c';
-      ctx.strokeStyle = '#40484d';
+      ctx.fillStyle = sk.arm;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 2.6;
       for (const side of [-1, 1]) {
         ctx.beginPath();
@@ -3290,10 +4383,10 @@
         ctx.stroke();
       }
 
-      // Scarf (vibrant turquoise-coral explorer vibe!)
+      // Scarf
       const wave = Math.sin(t * 4.5) * 4;
-      ctx.fillStyle = '#14a6d4';
-      ctx.strokeStyle = '#0c526e';
+      ctx.fillStyle = sk.scarf;
+      ctx.strokeStyle = sk.scarfDark;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.roundRect(-19, -31, 38, 10, 5);
@@ -3314,14 +4407,14 @@
         ctx.save();
         ctx.translate(side * 26, -54);
         ctx.rotate(side * Math.sin(t * 2.2) * 0.05);
-        ctx.fillStyle = '#8e989e';
-        ctx.strokeStyle = '#40484d';
+        ctx.fillStyle = sk.ear;
+        ctx.strokeStyle = sk.outline;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(0, 0, 16, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#f2ede6';
+        ctx.fillStyle = sk.earInner;
         ctx.beginPath();
         ctx.arc(side * -1, 1, 9.5, 0, Math.PI * 2);
         ctx.fill();
@@ -3329,8 +4422,8 @@
       }
 
       // Head
-      ctx.fillStyle = '#a3acb2';
-      ctx.strokeStyle = '#40484d';
+      ctx.fillStyle = sk.head;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.ellipse(0, -49, 25, 22, 0, 0, Math.PI * 2);
@@ -3384,10 +4477,13 @@
       ctx.arc(0, -35, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
 
+      drawKoalaHatFront(sk.hat);
+
       ctx.restore();
     }
 
     function drawKoalaBack(cx, cy, scale, t, steerTilt, speed, pullBack = 0, squash = 1) {
+      const sk = activeKoalaSkin();
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(steerTilt);
@@ -3397,8 +4493,8 @@
       ctx.rotate(leaning);
 
       // Back body
-      ctx.fillStyle = '#9aa3a8';
-      ctx.strokeStyle = '#3e464b';
+      ctx.fillStyle = sk.fur;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.ellipse(0, -14, 24, 21, 0, 0, Math.PI * 2);
@@ -3406,14 +4502,14 @@
       ctx.stroke();
 
       // Subtle lighter back fur tuft
-      ctx.fillStyle = '#bcc4c9';
+      ctx.fillStyle = sk.tuft;
       ctx.beginPath();
       ctx.ellipse(0, -14, 11, 12, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Cute tiny arms holding leaf edge
-      ctx.fillStyle = '#899298';
-      ctx.strokeStyle = '#3e464b';
+      ctx.fillStyle = sk.arm;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 2.5;
       for (const side of [-1, 1]) {
         ctx.beginPath();
@@ -3424,45 +4520,49 @@
 
       // Ears
       for (const side of [-1, 1]) {
-        ctx.fillStyle = '#8c969c';
-        ctx.strokeStyle = '#3e464b';
+        ctx.fillStyle = sk.ear;
+        ctx.strokeStyle = sk.outline;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(side * 25, -52, 14.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         // Slight fuzzy rim
-        ctx.fillStyle = '#e8e4de';
+        ctx.fillStyle = sk.earInner;
         ctx.beginPath();
         ctx.arc(side * 29, -54, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Back of head
-      ctx.fillStyle = '#a3acb2';
-      ctx.strokeStyle = '#3e464b';
+      ctx.fillStyle = sk.head;
+      ctx.strokeStyle = sk.outline;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.ellipse(0, -47, 23, 21, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Explorer Hat Leaf on head for extra charm!
-      ctx.fillStyle = '#2dc44d';
-      ctx.strokeStyle = '#125921';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(0, -67);
-      ctx.quadraticCurveTo(10, -78, 16, -69);
-      ctx.quadraticCurveTo(8, -62, 0, -67);
-      ctx.fill();
-      ctx.stroke();
+      // Head accessory
+      if (sk.hat === 'leaf') {
+        ctx.fillStyle = '#2dc44d';
+        ctx.strokeStyle = '#125921';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -67);
+        ctx.quadraticCurveTo(10, -78, 16, -69);
+        ctx.quadraticCurveTo(8, -62, 0, -67);
+        ctx.fill();
+        ctx.stroke();
+      } else if (sk.hat !== 'shades') {
+        drawKoalaHatFront(sk.hat);
+      }
 
-      // Flowing turquoise scarf fluttering back in the wind
+      // Flowing scarf fluttering back in the wind
       const flutter = Math.sin(t * (7 + speed * 0.14)) * (4 + speed * 0.08);
       const driftX = -steerTilt * 55;
-      ctx.fillStyle = '#18b6e6';
-      ctx.strokeStyle = '#0d536e';
+      ctx.fillStyle = sk.scarf;
+      ctx.strokeStyle = sk.scarfDark;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.roundRect(-18, -32, 36, 9, 4.5);
@@ -3631,6 +4731,127 @@
         ctx.fillStyle = '#6e4323';
         ctx.beginPath();
         ctx.ellipse(2 * k, -38 * k, 4.5 * k, 10 * k, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'mangrove') {
+        ctx.strokeStyle = '#5c4028';
+        ctx.lineWidth = Math.max(1.5, k * 5.5);
+        ctx.lineCap = 'round';
+        for (const rx of [-22, -8, 8, 22]) {
+          ctx.beginPath();
+          ctx.moveTo(rx * k, 0);
+          ctx.quadraticCurveTo(rx * 0.4 * k, -38 * k, 0, -56 * k);
+          ctx.stroke();
+        }
+        const greens = ['#267a44', '#349956', '#1e6236'];
+        for (const [px, py, pr, ci] of [[-28, -94, 32, 0], [28, -90, 30, 2], [0, -118, 38, 1], [-12, -124, 24, 1]]) {
+          ctx.fillStyle = greens[ci];
+          ctx.beginPath();
+          ctx.arc(px * k, py * k, pr * k, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (item.type === 'palm') {
+        ctx.strokeStyle = '#8c6239';
+        ctx.lineWidth = Math.max(2, k * 11);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(18 * k, -64 * k, 6 * k, -126 * k);
+        ctx.stroke();
+        ctx.fillStyle = '#2fa84c';
+        for (let a = 0; a < 5; a++) {
+          const ang = -Math.PI + (a * Math.PI) / 4 + 0.15;
+          ctx.save();
+          ctx.translate(6 * k, -126 * k);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(26 * k, 0, 28 * k, 8 * k, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (item.type === 'fern') {
+        ctx.fillStyle = '#2d9e48';
+        for (const ang of [-0.9, -0.45, 0, 0.45, 0.9]) {
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(0, -24 * k, 7 * k, 24 * k, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (item.type === 'hut') {
+        ctx.fillStyle = '#9c6f3e';
+        ctx.strokeStyle = '#472d12';
+        ctx.lineWidth = Math.max(1, k * 2);
+        ctx.fillRect(-44 * k, -52 * k, 88 * k, 52 * k);
+        ctx.strokeRect(-44 * k, -52 * k, 88 * k, 52 * k);
+        ctx.fillStyle = '#d4b46a';
+        ctx.beginPath();
+        ctx.moveTo(-60 * k, -48 * k);
+        ctx.lineTo(0, -104 * k);
+        ctx.lineTo(60 * k, -48 * k);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#472d12';
+        ctx.fillRect(-12 * k, -30 * k, 24 * k, 30 * k);
+      } else if (item.type === 'pine' || item.type === 'snowpine') {
+        ctx.fillStyle = '#5c3c24';
+        ctx.fillRect(-8 * k, -28 * k, 16 * k, 28 * k);
+        const tiers = [[-44, -22, 44, -68], [-34, -56, 34, -100], [-22, -88, 22, -132]];
+        for (const [lx, by, rx, ty] of tiers) {
+          ctx.fillStyle = item.type === 'snowpine' ? '#256054' : '#266b3a';
+          ctx.beginPath();
+          ctx.moveTo(lx * k, by * k);
+          ctx.lineTo(0, ty * k);
+          ctx.lineTo(rx * k, by * k);
+          ctx.closePath();
+          ctx.fill();
+          if (item.type === 'snowpine') {
+            ctx.fillStyle = '#f2f7fc';
+            ctx.beginPath();
+            ctx.moveTo(lx * 0.62 * k, (by + (ty - by) * 0.42) * k);
+            ctx.lineTo(0, ty * k);
+            ctx.lineTo(rx * 0.62 * k, (by + (ty - by) * 0.42) * k);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      } else if (item.type === 'iceCrystal') {
+        ctx.fillStyle = '#7adfff';
+        ctx.strokeStyle = '#2a6f9e';
+        ctx.lineWidth = Math.max(1, k * 2);
+        for (const [ox, h, w] of [[-18, 72, 16], [16, 62, 15], [0, 108, 24]]) {
+          ctx.beginPath();
+          ctx.moveTo((ox - w) * k, 0);
+          ctx.lineTo((ox - w * 0.5) * k, -h * 0.72 * k);
+          ctx.lineTo(ox * k, -h * k);
+          ctx.lineTo((ox + w * 0.5) * k, -h * 0.72 * k);
+          ctx.lineTo((ox + w) * k, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.beginPath();
+        ctx.moveTo(-12 * k, 0);
+        ctx.lineTo(-6 * k, -76 * k);
+        ctx.lineTo(0, -106 * k);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (item.type === 'igloo') {
+        ctx.fillStyle = '#eaf4fc';
+        ctx.strokeStyle = '#8cb2cf';
+        ctx.lineWidth = Math.max(1, k * 2);
+        ctx.beginPath();
+        ctx.arc(0, 0, 50 * k, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#385670';
+        ctx.beginPath();
+        ctx.arc(0, 0, 18 * k, Math.PI, 0, false);
+        ctx.closePath();
         ctx.fill();
       }
 
@@ -3964,6 +5185,126 @@
         ctx.beginPath();
         ctx.ellipse(lw * 0.40, -lh * 0.48, lw * 0.052, lh * 0.22, 0, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (it.type === 'croc') {
+        const cw = segW * 0.56;
+        const ch = segW * 0.22;
+        const lw = Math.max(1, cw * 0.036);
+        const bob = Math.sin(t * 5.2 + (it.phase || 0)) * ch * 0.08;
+        ctx.translate(x, y + bob);
+        // Water ripple
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        ctx.ellipse(0, ch * 0.14, cw * 0.56, ch * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Snout & body facing camera
+        ctx.fillStyle = '#3c803b';
+        ctx.strokeStyle = '#183619';
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.ellipse(0, -ch * 0.35, cw * 0.46, ch * 0.46, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Back ridges
+        ctx.fillStyle = '#255425';
+        for (const ox of [-0.22, 0, 0.22]) {
+          ctx.beginPath();
+          ctx.moveTo((ox - 0.06) * cw, -ch * 0.72);
+          ctx.lineTo(ox * cw, -ch * 1.05);
+          ctx.lineTo((ox + 0.06) * cw, -ch * 0.72);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Bright yellow eyes poking out
+        for (const side of [-1, 1]) {
+          ctx.fillStyle = '#4fa148';
+          ctx.strokeStyle = '#183619';
+          ctx.beginPath();
+          ctx.arc(side * cw * 0.18, -ch * 0.85, ch * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffe14f';
+          ctx.beginPath();
+          ctx.arc(side * cw * 0.18, -ch * 0.88, ch * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#111';
+          ctx.fillRect(side * cw * 0.18 - ch * 0.04, -ch * 0.99, ch * 0.08, ch * 0.22);
+        }
+        // Tooth grin
+        ctx.fillStyle = '#fff';
+        for (const ox of [-0.24, -0.08, 0.08, 0.24]) {
+          ctx.beginPath();
+          ctx.moveTo((ox - 0.04) * cw, -ch * 0.22);
+          ctx.lineTo(ox * cw, -ch * 0.02);
+          ctx.lineTo((ox + 0.04) * cw, -ch * 0.22);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (it.type === 'iceberg') {
+        const rw = segW * 0.50;
+        const rh = segW * 0.48;
+        const lw = Math.max(1, rw * 0.04);
+        ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.beginPath();
+        ctx.ellipse(0, rw * 0.03, rw * 0.56, rw * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#8adfff';
+        ctx.strokeStyle = '#1e5e8c';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-rw * 0.48, 0);
+        ctx.lineTo(-rw * 0.36, -rh * 0.62);
+        ctx.lineTo(-rw * 0.06, -rh * 0.98);
+        ctx.lineTo(rw * 0.28, -rh * 0.72);
+        ctx.lineTo(rw * 0.48, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e8fbff';
+        ctx.beginPath();
+        ctx.moveTo(-rw * 0.36, -rh * 0.62);
+        ctx.lineTo(-rw * 0.06, -rh * 0.98);
+        ctx.lineTo(rw * 0.04, -rh * 0.36);
+        ctx.lineTo(-rw * 0.22, -rh * 0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#48a4d6';
+        ctx.beginPath();
+        ctx.moveTo(rw * 0.04, -rh * 0.36);
+        ctx.lineTo(rw * 0.28, -rh * 0.72);
+        ctx.lineTo(rw * 0.44, -lw * 0.5);
+        ctx.lineTo(-rw * 0.04, -lw * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (it.type === 'snowlog') {
+        const lw = segW * 0.58;
+        const lh = segW * 0.28;
+        const strokeW = Math.max(1, lw * 0.036);
+        ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(0, lh * 0.08, lw * 0.54, lh * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#6c5240';
+        ctx.strokeStyle = '#2a1c12';
+        ctx.lineWidth = strokeW;
+        ctx.beginPath();
+        ctx.roundRect(-lw * 0.48, -lh * 0.96, lw * 0.96, lh * 0.96, lh * 0.42);
+        ctx.fill();
+        ctx.stroke();
+        // Snow cap across top of log
+        ctx.fillStyle = '#f2f7fc';
+        ctx.beginPath();
+        ctx.roundRect(-lw * 0.44, -lh * 0.98, lw * 0.88, lh * 0.38, lh * 0.2);
+        ctx.fill();
+        ctx.fillStyle = '#e0c6a6';
+        ctx.strokeStyle = '#2a1c12';
+        ctx.lineWidth = strokeW * 0.85;
+        ctx.beginPath();
+        ctx.ellipse(lw * 0.40, -lh * 0.48, lw * 0.10, lh * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
 
       ctx.restore();
@@ -4140,7 +5481,8 @@
       const h = state.height;
       const t = state.time;
       const horizonY = h * 0.40;
-      const pal = BIOMES[0];
+      const map = curMap();
+      const pal = map.biomes[0];
 
       drawSkyAndMountains(pal, horizonY, Math.sin(t * 0.15) * 20);
 
@@ -4186,11 +5528,12 @@
         ctx.fillRect(rx - rw * 0.5, ry, rw, 2 + p * 4);
       }
 
-      // Lush framing eucalyptus trees on both banks
-      drawScenerySprite({ type: 'eucalyptus', s: 1 }, w * 0.08, horizonY + 120, Math.min(w, h) * 0.0028, h);
-      drawScenerySprite({ type: 'eucalyptus', s: 1.15 }, w * 0.92, horizonY + 135, Math.min(w, h) * 0.0028, h);
-      drawScenerySprite({ type: 'blossomPink', s: 0.72 }, w * 0.24, horizonY + 42, Math.min(w, h) * 0.0021, h);
-      drawScenerySprite({ type: 'blossomAmber', s: 0.76 }, w * 0.78, horizonY + 45, Math.min(w, h) * 0.0021, h);
+      // Framing biome trees on both banks
+      const ht = map.hubTrees;
+      drawScenerySprite({ type: ht[0][0], s: ht[0][1] }, w * 0.08, horizonY + 120, Math.min(w, h) * 0.0028, h);
+      drawScenerySprite({ type: ht[1][0], s: ht[1][1] }, w * 0.92, horizonY + 135, Math.min(w, h) * 0.0028, h);
+      drawScenerySprite({ type: ht[2][0], s: ht[2][1] }, w * 0.24, horizonY + 42, Math.min(w, h) * 0.0021, h);
+      drawScenerySprite({ type: ht[3][0], s: ht[3][1] }, w * 0.78, horizonY + 45, Math.min(w, h) * 0.0021, h);
 
       // Decorative starting bunting banner in background
       drawWoodenArch({ type: 'start', label: '' }, { x: w * 0.32, y: horizonY + 62 }, { x: w * 0.68, y: horizonY + 62 }, Math.min(w, h) * 0.001, h, 0.2, false);
@@ -4479,6 +5822,36 @@
           }
         }
 
+        // Whirlpool hazards
+        if (seg.hazards && seg.hazards.length > 0) {
+          for (const hz of seg.hazards) {
+            if (!hz.center) continue;
+            const cx = p1.x + p1.w * hz.x;
+            const cy = (y1 + y2) * 0.5;
+            const rx = p1.w * hz.w * 0.92;
+            const ry = Math.max(4, rx * 0.34);
+            ctx.save();
+            ctx.translate(cx, cy);
+            for (let ring = 3; ring >= 1; ring--) {
+              const f = ring / 3;
+              ctx.fillStyle = ring === 1 ? 'rgba(8, 38, 72, 0.8)' : `rgba(20, 88, 138, ${0.32 + (1 - f) * 0.28})`;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, rx * f, ry * f, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.strokeStyle = 'rgba(220, 248, 255, 0.85)';
+            ctx.lineWidth = Math.max(1.2, rx * 0.065);
+            ctx.lineCap = 'round';
+            const spin = state.time * 5.2;
+            for (let arm = 0; arm < 2; arm++) {
+              ctx.beginPath();
+              ctx.arc(0, 0, rx * 0.58, spin + arm * Math.PI, spin + arm * Math.PI + 1.5);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
         // Scenery sprites
         for (const sc of seg.scenery) {
           drawScenerySprite(sc, p1.x + p1.w * sc.x, p1.y, p1.s, seg.clipY);
@@ -4630,6 +6003,31 @@
         grad.addColorStop(1, `rgba(255, 210, 64, ${a})`);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
+      }
+
+      // Map ambient weather (snow in Glaciar, fireflies in Manglar dusk)
+      const wx = curMap().weather;
+      if (wx === 'snow') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        for (let i = 0; i < 30; i++) {
+          const sx = (i * 97 + state.time * (18 + (i % 5) * 8) + Math.sin(state.time * 1.6 + i) * 18) % w;
+          const sy = (i * 53 + state.time * (65 + (i % 4) * 26)) % h;
+          const r = 1.6 + (i % 3) * 1.1;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (wx === 'fireflies' && state.distMeters > 850) {
+        const aBase = clamp((state.distMeters - 850) / 140, 0, 1);
+        for (let i = 0; i < 16; i++) {
+          const fx = (i * 113 + Math.sin(state.time * 0.7 + i * 2) * 40 + w) % w;
+          const fy = h * (0.22 + ((i * 37) % 58) / 100) + Math.cos(state.time * 1.1 + i) * 16;
+          const glow = aBase * (0.4 + 0.6 * Math.abs(Math.sin(state.time * 2.5 + i * 1.3)));
+          ctx.fillStyle = `rgba(255, 240, 120, ${glow})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Speed lines along screen edges above 75 km/h
