@@ -1114,6 +1114,24 @@
     .hub-top-actions {
       display: flex;
       gap: 8px;
+      align-items: center;
+    }
+
+    .proto3d-btn {
+      width: auto;
+      padding: 0 12px;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      border-color: #4f2082;
+      background: linear-gradient(180deg, #b57bff 0%, #8445e6 60%, #6328ba 100%);
+      box-shadow: 0 4px 0 #411870, 0 6px 12px rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .proto3d-btn:active {
+      box-shadow: 0 1px 0 #411870, inset 0 2px 0 rgba(255, 255, 255, 0.35);
     }
 
     .map-selector {
@@ -1384,6 +1402,7 @@
           </div>
         </div>
         <div class="hub-top-actions">
+          <a class="icon-btn proto3d-btn interactive" id="proto3dBtn" href="3d.html" aria-label="Probar Prototipo 3D">🧊 3D</a>
           <button class="icon-btn interactive" id="skinsBtn" aria-label="Skins">🎨</button>
           <button class="icon-btn interactive" id="hubSettingsBtn" aria-label="Ajustes">⚙</button>
         </div>

@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Koala Río 3D (Prototipo) — Arroyo Eucalipto</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231fb6c8'/%3E%3Cpath d='M10 42 C18 20, 38 14, 54 18 C50 38, 34 50, 14 48 Z' fill='%233ad457' stroke='%23165c26' stroke-width='4'/%3E%3Ccircle cx='32' cy='28' r='11' fill='%23a3acb2' stroke='%233e464b' stroke-width='3'/%3E%3Ccircle cx='21' cy='22' r='5' fill='%238c969c'/%3E%3Ccircle cx='43' cy='22' r='5' fill='%238c969c'/%3E%3Cellipse cx='32' cy='30' rx='3.5' ry='4.5' fill='%232a2e33'/%3E%3C/svg%3E" />
+  <meta name="description" content="Prototipo 3D con Three.js de Koala Río — Mapa 1: Arroyo Eucalipto." />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: #1c7b8c;
+      overscroll-behavior: none;
+      font-family: 'Fredoka', 'Nunito', 'Segoe UI Rounded', ui-rounded, 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+    }
+
+    .game-root {
+      --wood-dark: #5a341b;
+      --cream: #fffaf0;
+      --ink: #2c1e12;
+
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 540px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background: linear-gradient(180deg, #48aef5 0%, #8cd6f7 45%, #1fb6c8 100%);
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #gameCanvas.dragging {
+      cursor: grabbing;
+    }
+
+    .floating-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    .float-pop {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, 0);
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: 900;
+      -webkit-text-stroke: 1.8px #331c0a;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 8px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      animation: floatUpPop 0.92s cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+    }
+
+    @keyframes floatUpPop {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.75); }
+      18% { opacity: 1; transform: translate(-50%, -8px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -74px) scale(0.95); }
+    }
+
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .hud-layer.hidden,
+    .hidden {
+      display: none !important;
+    }
+
+    .interactive {
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+
+    /* ---------- Shared Wood & Pill Components ---------- */
+    .wood-sign {
+      background: linear-gradient(180deg, #c68548 0%, #9b5e2e 55%, #7c4720 100%);
+      border: 3px solid var(--wood-dark);
+      border-radius: 16px;
+      box-shadow: 0 5px 0 rgba(44, 24, 10, 0.45), inset 0 2px 0 rgba(255, 232, 185, 0.45);
+      color: var(--cream);
+      text-shadow: 0 2px 0 rgba(44, 24, 10, 0.75);
+    }
+
+    .currency-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(34, 24, 16, 0.62);
+      border: 2px solid rgba(255, 240, 200, 0.35);
+      border-radius: 999px;
+      padding: 5px 11px 5px 7px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(4px);
+    }
+
+    .currency-pill .icon-coin {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff3a1 0%, #ffd23f 50%, #d98d0c 100%);
+      border: 2px solid #8c5200;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #7c4700;
+      flex-shrink: 0;
+    }
+
+    .currency-pill .icon-gem {
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(135deg, #aefcff 0%, #24dff5 52%, #0a8eb5 100%);
+      border: 2px solid #065a78;
+      transform: rotate(45deg) scale(0.84);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 3px solid #0f568a;
+      background: linear-gradient(180deg, #54c4ff 0%, #2396e6 60%, #1672ba 100%);
+      color: #fff;
+      font-size: 21px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0d436c, 0 6px 12px rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      text-decoration: none;
+    }
+
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0d436c;
+    }
+
+    .mode-switch-btn {
+      width: auto;
+      padding: 0 12px;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      border-color: #4f2082;
+      background: linear-gradient(180deg, #b57bff 0%, #8445e6 60%, #6328ba 100%);
+      box-shadow: 0 4px 0 #411870, 0 6px 12px rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .mode-switch-btn:active {
+      box-shadow: 0 1px 0 #411870;
+    }
+
+    .action-btn {
+      border: 3px solid;
+      border-radius: 16px;
+      color: #fff;
+      font-family: inherit;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+      transition: transform 0.09s ease, filter 0.12s ease, box-shadow 0.09s ease;
+    }
+
+    .action-btn:active {
+      transform: translateY(3px);
+    }
+
+    .action-btn.green {
+      background: linear-gradient(180deg, #62e36d 0%, #31be45 58%, #239e35 100%);
+      border-color: #146321;
+      box-shadow: 0 5px 0 #146321, 0 8px 16px rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .action-btn.blue {
+      background: linear-gradient(180deg, #5ec9ff 0%, #249df0 60%, #1577c2 100%);
+      border-color: #0e4e82;
+      box-shadow: 0 5px 0 #0e4e82, 0 8px 16px rgba(0, 0, 0, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .action-btn.purple {
+      background: linear-gradient(180deg, #b57bff 0%, #8445e6 60%, #6328ba 100%);
+      border-color: #411870;
+      box-shadow: 0 5px 0 #411870, 0 8px 16px rgba(0, 0, 0, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .action-btn.danger {
+      background: linear-gradient(180deg, #ff7a66 0%, #e04734 65%, #b52d1d 100%);
+      border-color: #701a10;
+      box-shadow: 0 4px 0 #701a10, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .action-btn:disabled {
+      filter: grayscale(0.7) brightness(0.9);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ---------- HUB SCREEN ---------- */
+    .hub-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) 12px 0;
+    }
+
+    .hub-currencies {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .hub-top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hub-title-wrap {
+      position: absolute;
+      top: max(62px, calc(env(safe-area-inset-top) + 52px));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: min(92vw, 410px);
+      text-align: center;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .game-logo {
+      margin: 0;
+      font-size: clamp(28px, 6.4vw, 40px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #fffbe8;
+      -webkit-text-stroke: 2px #4a2a12;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 #4a2a12, 0 8px 16px rgba(0, 0, 0, 0.25);
+      line-height: 1;
+    }
+
+    .proto-pill {
+      background: linear-gradient(135deg, #b57bff 0%, #6f33e6 100%);
+      border: 2.5px solid #fff3c4;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 3px 0 #3f1875, 0 6px 12px rgba(0, 0, 0, 0.25);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .map-badge {
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .map-badge .goal-check {
+      background: #38c24c;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1.5px solid #146321;
+    }
+
+    .hub-record {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fffdf5;
+      background: rgba(34, 24, 16, 0.56);
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .hub-bottom {
+      padding: 0 10px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hub-play-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .play-btn {
+      font-size: 21px;
+      padding: 12px 34px;
+      border-radius: 20px;
+      animation: gentlePulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+
+    .swipe-hint {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+      text-transform: uppercase;
+    }
+
+    .upgrades-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .upgrade-card {
+      background: linear-gradient(180deg, #faf0d4 0%, #edd9ae 100%);
+      border: 3px solid var(--wood-dark);
+      border-radius: 16px;
+      padding: 7px 6px 8px;
+      box-shadow: 0 4px 0 rgba(44, 24, 10, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .upgrade-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+    }
+
+    .upgrade-name {
+      font-size: clamp(10px, 2.7vw, 12px);
+      font-weight: 900;
+      color: var(--wood-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .upgrade-lvl {
+      background: var(--wood-dark);
+      color: #fff8e6;
+      font-size: 11px;
+      font-weight: 900;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      flex-shrink: 0;
+    }
+
+    .upgrade-stat {
+      font-size: 11px;
+      font-weight: 800;
+      color: #6b4523;
+      line-height: 1;
+    }
+
+    .upgrade-pips {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      width: 100%;
+      margin: 2px 0;
+    }
+
+    .pip {
+      height: 5px;
+      border-radius: 2px;
+      background: rgba(90, 52, 27, 0.2);
+      border: 1px solid rgba(90, 52, 27, 0.28);
+    }
+
+    .pip.filled.liana { background: #e8553a; border-color: #9e2d19; }
+    .pip.filled.hoja { background: #2bb8d9; border-color: #106c85; }
+    .pip.filled.ingresos { background: #f2b71c; border-color: #9e6b00; }
+
+    .upgrade-buy {
+      width: 100%;
+      padding: 6px 4px;
+      font-size: 12px;
+      border-radius: 11px;
+      border-width: 2px;
+      gap: 4px;
+    }
+
+    .upgrade-buy .mini-coin {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff3a1, #ffd23f 55%, #cc8106);
+      border: 1.5px solid #7d4a00;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .upgrade-card.affordable {
+      box-shadow: 0 4px 0 rgba(44, 24, 10, 0.55), 0 0 0 2.5px #57e66b, inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    /* ---------- LAUNCH SCREEN ---------- */
+    .launch-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 12px 0;
+    }
+
+    .launch-gauge {
+      position: absolute;
+      top: clamp(68px, 14vh, 120px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(260px, 72vw);
+    }
+
+    .launch-pct {
+      font-size: clamp(32px, 8vw, 44px);
+      font-weight: 900;
+      color: #fff;
+      -webkit-text-stroke: 2.5px #452610;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 rgba(44, 24, 10, 0.6);
+      line-height: 1;
+      transition: color 0.1s ease, transform 0.1s ease;
+    }
+
+    .launch-pct.perfect {
+      color: #ffe35c;
+      transform: scale(1.12);
+    }
+
+    .launch-bar-track {
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(34, 22, 12, 0.58);
+      border: 2.5px solid #fff5db;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .launch-bar-sweetspot {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 10%;
+      background: rgba(255, 224, 71, 0.38);
+      border-left: 2px dashed rgba(255, 243, 150, 0.9);
+    }
+
+    .launch-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #49d961 0%, #ffd23f 72%, #ff6a33 100%);
+      transition: width 0.03s linear;
+    }
+
+    .launch-tag {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #fff8dc;
+      background: rgba(235, 118, 22, 0.92);
+      border: 2px solid #fff3b0;
+      border-radius: 999px;
+      padding: 3px 11px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .launch-tag.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mission-board {
+      width: min(310px, 88vw);
+      background: rgba(34, 24, 16, 0.64);
+      border: 2px solid rgba(255, 240, 200, 0.4);
+      border-radius: 14px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      backdrop-filter: blur(4px);
+      transition: opacity 0.18s ease;
+    }
+
+    .mission-board.hidden-soft { opacity: 0; }
+    .mission-board-title { font-size: 11px; font-weight: 900; letter-spacing: 0.08em; color: #ffe066; text-align: center; }
+    .mission-row { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; color: #fff; }
+    .mission-row .m-icon { width: 20px; text-align: center; flex-shrink: 0; }
+    .mission-row .m-text { flex: 1; min-width: 0; }
+    .mission-row .m-reward { font-size: 11px; color: #7ff3ff; flex-shrink: 0; }
+
+    .launch-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 0 12px max(18px, env(safe-area-inset-bottom));
+    }
+
+    .drag-guide {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.18s ease;
+    }
+
+    .drag-guide.hidden-soft { opacity: 0; }
+    .drag-hand { font-size: 30px; animation: bobDown 1.15s ease-in-out infinite; }
+    @keyframes bobDown { 0%, 100% { transform: translateY(0); } 55% { transform: translateY(10px); } }
+    .drag-text { font-size: 14px; font-weight: 900; letter-spacing: 0.06em; color: #fff; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65); }
+    .drag-subtext { font-size: 11px; font-weight: 700; color: rgba(255, 250, 235, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+    .back-btn { font-size: 15px; padding: 10px 30px; border-radius: 14px; }
+
+    /* ---------- PLAYING HUD ---------- */
+    .play-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 12px 0;
+      gap: 8px;
+    }
+
+    .play-counters {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+      min-width: 78px;
+    }
+
+    .status-pills { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; align-items: flex-start; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 2px solid;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-pill.combo { background: linear-gradient(90deg, #ff9f1c 0%, #ff4f3a 100%); border-color: #fff3b0; }
+    .status-pill.magnet { background: linear-gradient(90deg, #e83f6f 0%, #ff6b6b 100%); border-color: #ffd1dc; }
+    .status-pill.shield { background: linear-gradient(90deg, #16b8dc 0%, #52eeff 100%); border-color: #e0fcff; color: #0b3948; text-shadow: none; }
+
+    .mission-tracker { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; align-items: flex-start; }
+    .mission-chip {
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(34, 24, 16, 0.6);
+      border: 2px solid rgba(255, 240, 200, 0.35);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .mission-chip.done { background: linear-gradient(90deg, #2fbf4a, #5be36b); border-color: #e6ffd9; }
+
+    .play-center-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .distance-readout {
+      font-size: clamp(28px, 7.5vw, 42px);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      -webkit-text-stroke: 2.2px #1c2e38;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 rgba(16, 42, 54, 0.5);
+    }
+
+    .biome-pill {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fffdf5;
+      background: rgba(20, 42, 52, 0.5);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+
+    .event-banner {
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(14px, 4vw, 18px);
+      font-weight: 900;
+      color: #fff9db;
+      -webkit-text-stroke: 1.4px #3c220c;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.38);
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .event-banner.show { opacity: 1; transform: scale(1); }
+
+    .progress-rail {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-48%);
+      height: min(46vh, 300px);
+      width: 12px;
+      background: rgba(24, 30, 36, 0.52);
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .progress-fill { width: 100%; height: 0%; border-radius: 999px; background: linear-gradient(0deg, #2ecc40 0%, #7bf04d 70%, #ffe24a 100%); }
+    .progress-flag { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 16px; }
+    .progress-tick { position: absolute; left: -6px; right: -2px; height: 2px; background: rgba(255, 255, 255, 0.75); }
+    .progress-tick span { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); white-space: nowrap; }
+    .progress-marker {
+      position: absolute;
+      left: 50%;
+      bottom: 0%;
+      transform: translate(-50%, 50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #e9f2f2;
+      border: 2.5px solid #2b4e52;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .speedo {
+      position: absolute;
+      left: 16px;
+      bottom: calc(146px + env(safe-area-inset-bottom));
+      width: 78px;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .speedo svg { width: 100%; height: 100%; transform: rotate(135deg); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32)); }
+    .speedo-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65); }
+    .speedo-val { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .speedo-unit { font-size: 10px; font-weight: 800; opacity: 0.92; }
+
+    .steer-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+      padding: 0 14px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .steer-btn {
+      pointer-events: auto;
+      width: 112px;
+      height: 102px;
+      border-radius: 28px;
+      border: 3px solid rgba(255, 250, 235, 0.85);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(28, 74, 88, 0.42) 100%);
+      backdrop-filter: blur(5px);
+      color: #fff;
+      font-size: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(16, 42, 54, 0.42), 0 8px 18px rgba(0, 0, 0, 0.25);
+      touch-action: none;
+    }
+
+    .steer-btn.active,
+    .steer-btn:active {
+      transform: translateY(3px) scale(0.95);
+      background: linear-gradient(180deg, rgba(72, 235, 255, 0.72) 0%, rgba(16, 148, 196, 0.75) 100%);
+      border-color: #fff;
+    }
+
+    /* ---------- MODALS ---------- */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 28, 34, 0.56);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(100%, 380px);
+      background: linear-gradient(180deg, #fcf2d8 0%, #eed8aa 100%);
+      border: 4px solid var(--wood-dark);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 8px 0 rgba(44, 24, 10, 0.55), 0 18px 40px rgba(0, 0, 0, 0.42);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .modal-title { margin: 0; font-size: 24px; font-weight: 900; text-align: center; color: #4f2a0f; }
+    .modal-title.win { color: #1c852d; }
+    .new-record-pill { background: linear-gradient(90deg, #ffb800, #ff6d24); color: #fff; font-size: 12px; font-weight: 900; padding: 3px 12px; border-radius: 999px; border: 2px solid #fff3bd; }
+
+    .stats-grid { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-box { background: rgba(255, 255, 255, 0.65); border: 2px solid rgba(90, 52, 27, 0.28); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .stat-label { font-size: 11px; font-weight: 800; color: #7c5230; text-transform: uppercase; }
+    .stat-value { font-size: 20px; font-weight: 900; color: #3d210b; }
+
+    .reward-row { width: 100%; background: rgba(90, 52, 27, 0.1); border: 2px dashed rgba(90, 52, 27, 0.3); border-radius: 14px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-around; }
+    .reward-item { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 900; color: #4f2a0f; }
+    .reward-mult { font-size: 12px; font-weight: 800; color: #1c852d; background: rgba(56, 194, 76, 0.16); padding: 2px 7px; border-radius: 999px; }
+
+    .summary-missions { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+    .summary-mission { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.6); border: 2px solid rgba(90, 52, 27, 0.22); border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 800; color: #4f2a0f; }
+    .summary-mission.done { background: rgba(56, 194, 76, 0.18); border-color: rgba(28, 133, 45, 0.45); }
+    .summary-mission .m-text { flex: 1; min-width: 0; }
+    .summary-mission .m-prog { font-size: 12px; color: #7c5230; white-space: nowrap; }
+    .summary-mission.done .m-prog { color: #1c852d; }
+
+    .modal-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .modal-actions .action-btn { width: 100%; padding: 11px 16px; font-size: 15px; }
+    .btn-badge { background: #ffd23f; color: #4a2a00; font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 999px; border: 1.5px solid #8a5400; margin-left: 4px; }
+
+    .settings-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.6);
+      border: 2px solid rgba(90, 52, 27, 0.25);
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-weight: 800;
+      color: #4f2a0f;
+      font-size: 14px;
+    }
+
+    .toggle-btn { padding: 6px 14px; font-size: 12px; border-radius: 10px; border-width: 2px; }
+  </style>
+</head>
+<body>
+  <div class="game-root" id="gameRoot">
+    <canvas id="gameCanvas" aria-label="Koala Río 3D"></canvas>
+    <div class="floating-layer" id="floatingLayer"></div>
+
+    <!-- WEBGL FALLBACK -->
+    <div class="modal-backdrop hidden" id="webglFallback">
+      <div class="modal-card">
+        <h2 class="modal-title">WebGL no disponible</h2>
+        <p style="margin:0;text-align:center;font-weight:700;color:#5a341b;">Tu navegador no pudo iniciar WebGL para el prototipo 3D.</p>
+        <div class="modal-actions">
+          <a class="action-btn blue" href="index.html">← VOLVER A LA VERSIÓN 2D</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUB HUD -->
+    <div class="hud-layer" id="hubHud">
+      <div class="hub-top">
+        <div class="hub-currencies">
+          <div class="currency-pill" aria-label="Monedas">
+            <span class="icon-coin">★</span>
+            <span id="hubCoins">0</span>
+          </div>
+          <div class="currency-pill" aria-label="Gemas">
+            <span class="icon-gem"></span>
+            <span id="hubGems">0</span>
+          </div>
+        </div>
+        <div class="hub-top-actions">
+          <a class="icon-btn mode-switch-btn interactive" href="index.html" aria-label="Volver a versión 2D">← 2D</a>
+          <button class="icon-btn interactive" id="hubSettingsBtn" aria-label="Ajustes">⚙</button>
+        </div>
+      </div>
+
+      <div class="hub-title-wrap">
+        <div class="logo-row">
+          <h1 class="game-logo">KOALA RÍO</h1>
+          <span class="proto-pill">PROTOTIPO 3D</span>
+        </div>
+        <div class="wood-sign map-badge">
+          <span>MAPA 1 · ARROYO EUCALIPTO</span>
+          <span class="goal-check hidden" id="map1Check">✓</span>
+        </div>
+        <div class="hub-record" id="hubRecord">Récord: 0 m · Meta: 1500 m</div>
+      </div>
+
+      <div class="hub-bottom">
+        <div class="hub-play-wrap">
+          <button class="action-btn green play-btn interactive" id="playBtn">▶ JUGAR EN 3D</button>
+          <div class="swipe-hint">▲ o desliza hacia arriba</div>
+        </div>
+
+        <div class="upgrades-row interactive">
+          <div class="upgrade-card" id="cardLiana">
+            <div class="upgrade-header">
+              <span class="upgrade-name">LIANA</span>
+              <span class="upgrade-lvl" id="lvlLiana">1</span>
+            </div>
+            <div class="upgrade-stat" id="statLiana">64 km/h</div>
+            <div class="upgrade-pips" id="pipsLiana"></div>
+            <button class="action-btn green upgrade-buy" id="buyLiana"></button>
+          </div>
+
+          <div class="upgrade-card" id="cardHoja">
+            <div class="upgrade-header">
+              <span class="upgrade-name">HOJA</span>
+              <span class="upgrade-lvl" id="lvlHoja">1</span>
+            </div>
+            <div class="upgrade-stat" id="statHoja">Máx 96</div>
+            <div class="upgrade-pips" id="pipsHoja"></div>
+            <button class="action-btn green upgrade-buy" id="buyHoja"></button>
+          </div>
+
+          <div class="upgrade-card" id="cardIngresos">
+            <div class="upgrade-header">
+              <span class="upgrade-name">INGRESOS</span>
+              <span class="upgrade-lvl" id="lvlIngresos">1</span>
+            </div>
+            <div class="upgrade-stat" id="statIngresos">×1.0</div>
+            <div class="upgrade-pips" id="pipsIngresos"></div>
+            <button class="action-btn green upgrade-buy" id="buyIngresos"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAUNCH HUD -->
+    <div class="hud-layer hidden" id="launchHud">
+      <div class="launch-top">
+        <div class="currency-pill">
+          <span class="icon-coin">★</span>
+          <span id="launchCoins">0</span>
+        </div>
+        <button class="icon-btn interactive" id="launchSettingsBtn" aria-label="Ajustes">⚙</button>
+      </div>
+
+      <div class="launch-gauge">
+        <div class="launch-pct" id="launchPct">0%</div>
+        <div class="launch-bar-track">
+          <div class="launch-bar-sweetspot"></div>
+          <div class="launch-bar-fill" id="launchBarFill"></div>
+        </div>
+        <div class="launch-tag" id="launchTag">¡IMPULSO PERFECTO!</div>
+        <div class="mission-board" id="launchMissions"></div>
+      </div>
+
+      <div class="launch-bottom">
+        <div class="drag-guide" id="dragGuide">
+          <div class="drag-hand">👇</div>
+          <div class="drag-text">Arrastra hacia atrás</div>
+          <div class="drag-subtext">o mantén ↓ en PC y suelta para lanzar</div>
+        </div>
+        <button class="action-btn blue back-btn interactive" id="backToHubBtn">VOLVER</button>
+      </div>
+    </div>
+
+    <!-- PLAYING HUD -->
+    <div class="hud-layer hidden" id="playingHud">
+      <div class="play-top">
+        <div class="play-counters">
+          <div class="currency-pill">
+            <span class="icon-coin">★</span>
+            <span id="runCoins">0</span>
+          </div>
+          <div class="currency-pill">
+            <span class="icon-gem"></span>
+            <span id="runGems">0</span>
+          </div>
+          <div class="status-pills">
+            <div class="status-pill combo hidden" id="comboPill">🔥 ×2</div>
+            <div class="status-pill magnet hidden" id="magnetPill">🧲 8s</div>
+            <div class="status-pill shield hidden" id="shieldPill">🫧 ESCUDO</div>
+          </div>
+          <div class="mission-tracker" id="missionTracker"></div>
+        </div>
+
+        <div class="play-center-hud">
+          <div class="distance-readout" id="distanceReadout">0 m</div>
+          <div class="biome-pill" id="biomePill">Pradera de Eucaliptos</div>
+          <div class="event-banner" id="eventBanner"></div>
+        </div>
+
+        <button class="icon-btn interactive" id="playSettingsBtn" aria-label="Pausa">⚙</button>
+      </div>
+
+      <div class="progress-rail" aria-label="Progreso del mapa">
+        <div class="progress-flag">🏁</div>
+        <div class="progress-tick" style="bottom: 33.33%"><span>500m</span></div>
+        <div class="progress-tick" style="bottom: 66.66%"><span>1000m</span></div>
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-marker" id="progressMarker">🐨</div>
+      </div>
+
+      <div class="speedo" aria-label="Velocímetro">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="41" fill="rgba(22,34,42,0.58)" stroke="rgba(255,255,255,0.22)" stroke-width="8" stroke-dasharray="193 260" stroke-linecap="round"/>
+          <circle id="speedoArc" cx="50" cy="50" r="41" fill="none" stroke="#2cf0ff" stroke-width="8" stroke-dasharray="0 260" stroke-linecap="round"/>
+        </svg>
+        <div class="speedo-text">
+          <span class="speedo-val" id="speedoVal">0</span>
+          <span class="speedo-unit">km/h</span>
+        </div>
+      </div>
+
+      <div class="steer-controls">
+        <button class="steer-btn" id="steerLeftBtn" aria-label="Girar a la izquierda">◀</button>
+        <button class="steer-btn" id="steerRightBtn" aria-label="Girar a la derecha">▶</button>
+      </div>
+    </div>
+
+    <!-- SUMMARY MODAL -->
+    <div class="modal-backdrop hidden" id="summaryModal">
+      <div class="modal-card">
+        <h2 class="modal-title" id="summaryTitle">¡GRAN DESCENSO!</h2>
+        <div class="new-record-pill hidden" id="newRecordPill">¡NUEVO RÉCORD!</div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span class="stat-label">Distancia</span><span class="stat-value" id="sumDist">0 m</span></div>
+          <div class="stat-box"><span class="stat-label">Récord</span><span class="stat-value" id="sumBest">0 m</span></div>
+          <div class="stat-box"><span class="stat-label">Vel. máx</span><span class="stat-value" id="sumSpeed">0 km/h</span></div>
+          <div class="stat-box"><span class="stat-label">Tiempo en aire</span><span class="stat-value" id="sumAir">0.0 s</span></div>
+        </div>
+
+        <div class="reward-row">
+          <div class="reward-item"><span>🪙</span><span id="sumCoins">+0</span><span class="reward-mult" id="sumMult">×1.0</span></div>
+          <div class="reward-item"><span>💎</span><span id="sumGems">+0</span></div>
+        </div>
+
+        <div class="summary-missions" id="summaryMissions"></div>
+
+        <div class="modal-actions">
+          <button class="action-btn green" id="retryBtn">↻ LANZAR OTRA VEZ</button>
+          <button class="action-btn blue" id="toHubBtn">⬆ MEJORAS <span class="btn-badge hidden" id="upgradeBadge">¡MEJORA!</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS / PAUSE MODAL -->
+    <div class="modal-backdrop hidden" id="settingsModal">
+      <div class="modal-card">
+        <h2 class="modal-title" id="settingsTitle">AJUSTES 3D</h2>
+        <div class="settings-row">
+          <span>Sonido</span>
+          <button class="action-btn green toggle-btn" id="soundToggleBtn">ACTIVADO</button>
+        </div>
+        <div class="settings-row">
+          <span>Cámara</span>
+          <button class="action-btn blue toggle-btn" id="camToggleBtn">DINÁMICA</button>
+        </div>
+        <div class="settings-row">
+          <span>Gráficos</span>
+          <button class="action-btn blue toggle-btn" id="qualityToggleBtn">ALTO</button>
+        </div>
+
+        <div class="modal-actions">
+          <button class="action-btn green" id="resumeBtn">▶ CONTINUAR</button>
+          <button class="action-btn blue hidden" id="restartRunBtn">↻ REINICIAR RONDA</button>
+          <button class="action-btn blue hidden" id="pauseToHubBtn">🏠 MENÚ 3D</button>
+          <a class="action-btn purple" href="index.html">← VOLVER A VERSIÓN 2D</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js3d/main.js"></script>
+</body>
+</html>
