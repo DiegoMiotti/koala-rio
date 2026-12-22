@@ -14,7 +14,20 @@ export const RIVER_HALF_W = 5.6;
 export const AIR_Y_SCALE = 0.032; // maps 2D airY (~155 max) to ~5.0m 3D jump height
 export const LEAD_SEGS = 48; // long upstream river behind start dock so Hub & Launch never see a cut edge
 
-// Deterministic lightweight 1D/2D organic noise for sculpted low-poly hills
+export function disposeObject3D(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      }
+    }
+  });
+}
+
 function hashNoise(i, side) {
   const n = Math.sin(i * 12.9898 + side * 78.233) * 43758.5453;
   return n - Math.floor(n);
@@ -27,7 +40,6 @@ function smoothHill(i, side) {
   return a + b + c;
 }
 
-// Computes exact bank terrain height (relative to water surface Y) at lateral ratio absX >= 1.0
 export function getBankRelativeY(absX, segIdx, side, cliffHeight) {
   const h = smoothHill(segIdx, side);
   const h2 = smoothHill(segIdx * 0.6 + 19, side * 3);
@@ -51,11 +63,10 @@ export function getBankRelativeY(absX, segIdx, side, cliffHeight) {
 }
 
 // Builds a continuous 3D spine from the track's curve & elevation arrays.
-export function buildRiverSpine(track) {
+export function buildRiverSpine(track, map) {
   const total = NUM_SEGS + LEAD_SEGS;
   const nodes = new Array(total);
 
-  // First build from seg 0 forward, then extend backward for upstream lead-in
   let cx = 0;
   let cz = 0;
   let yaw = 0;
@@ -65,7 +76,6 @@ export function buildRiverSpine(track) {
     const meters = i * METERS_PER_SEG;
     const cy = seg.y * 0.0082;
 
-    // Lagoon widens gracefully at the 1500m finish
     const lagoonT = easeInOutCos((i - (GOAL_SEG - 12)) / 36);
     const halfW = lerp(RIVER_HALF_W, 15.2, lagoonT);
 
@@ -84,17 +94,15 @@ export function buildRiverSpine(track) {
       pitch: 0,
       curve: seg.curve,
       halfW,
-      pal: getBiomePalette(meters)
+      pal: getBiomePalette(map, meters)
     };
 
-    // Integrate next position along heading
     cx += fwdX * SEG_LEN_3D;
     cz += fwdZ * SEG_LEN_3D;
     yaw = clamp(yaw * 0.996 + seg.curve * 0.010, -0.78, 0.78);
   }
 
-  // Upstream lead-in segments (-LEAD_SEGS .. -1) straight back along +Z
-  const pal0 = getBiomePalette(0);
+  const pal0 = getBiomePalette(map, 0);
   for (let k = 1; k <= LEAD_SEGS; k++) {
     const idx = LEAD_SEGS - k;
     nodes[idx] = {
@@ -111,7 +119,6 @@ export function buildRiverSpine(track) {
     };
   }
 
-  // Compute smooth slope pitch & 3D forward tangent at each node
   for (let j = 0; j < total; j++) {
     const prev = nodes[Math.max(0, j - 1)];
     const next = nodes[Math.min(total - 1, j + 1)];
@@ -155,19 +162,11 @@ export function sampleSpine(spine, segFloat, out = null) {
   return res;
 }
 
-export function trackToWorld(spine, segFloat, laneX, airY2D = 0, target = new THREE.Vector3()) {
-  const s = sampleSpine(spine, segFloat);
-  target.copy(s.pos);
-  target.addScaledVector(s.right, laneX * s.halfW);
-  target.y += airY2D * AIR_Y_SCALE;
-  return { pos: target, sample: s };
-}
-
 // =========================================================================
 // CONTINUOUS 3D WATER RIBBON WITH STYLIZED GLSL SHADER
 // =========================================================================
 export function createWaterMesh(spine) {
-  const cols = 7; // 6 quads across river width
+  const cols = 7;
   const rows = spine.length;
   const positions = new Float32Array(rows * cols * 3);
   const uvs = new Float32Array(rows * cols * 2);
@@ -181,7 +180,7 @@ export function createWaterMesh(spine) {
     const wc = stripe ? pal.waterA : pal.waterB;
 
     for (let c = 0; c < cols; c++) {
-      const u = c / (cols - 1); // 0..1 across width
+      const u = c / (cols - 1);
       const lat = (u * 2 - 1) * (n.halfW * 1.04);
       const vi = r * cols + c;
       positions[vi * 3] = n.pos.x + n.right.x * lat;
@@ -191,7 +190,6 @@ export function createWaterMesh(spine) {
       uvs[vi * 2] = u;
       uvs[vi * 2 + 1] = n.meters * 0.14;
 
-      // Subtle depth darkening toward center of channel
       const centerFactor = 1.0 - Math.abs(u - 0.5) * 0.18;
       colors[vi * 3] = (wc[0] / 255) * centerFactor;
       colors[vi * 3 + 1] = (wc[1] / 255) * centerFactor;
@@ -256,39 +254,28 @@ export function createWaterMesh(spine) {
       varying float vFogDepth;
       varying float vWave;
 
-      float hash21(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-
       void main() {
         vec3 col = vColor;
 
-        // Animated flowing current ribbons
         float flowY = vUv.y - uTime * 1.15;
         float streak1 = sin(flowY * 6.5 + sin(vUv.x * 16.0) * 1.4) * 0.5 + 0.5;
         float streak2 = sin((vUv.y - uTime * 1.65) * 11.0 + vUv.x * 22.0) * 0.5 + 0.5;
         float caustic = smoothstep(0.76, 0.98, streak1 * 0.65 + streak2 * 0.45);
         col += vec3(0.16, 0.28, 0.30) * caustic;
 
-        // Soft highlight on wave crests
         float crest = smoothstep(0.02, 0.08, vWave);
         col += uSunColor * crest * 0.14;
 
-        // Sun sparkle shimmer down center-right of river
         float sunBand = exp(-pow((vUv.x - 0.54) * 4.2, 2.0));
         float glint = smoothstep(0.86, 0.99, sin(vUv.y * 19.0 - uTime * 6.2 + sin(vUv.x * 30.0)) * 0.5 + 0.5);
         col += uSunColor * glint * sunBand * 0.32;
 
-        // Crisp stylized white shoreline foam with animated wavy border
         float edgeDist = min(vUv.x, 1.0 - vUv.x);
         float wobble = sin(vUv.y * 5.0 - uTime * 3.1) * 0.015 + cos(vUv.y * 9.5 + uTime * 2.0) * 0.008;
         float foamOuter = 1.0 - smoothstep(0.02, 0.075 + wobble, edgeDist);
         float foamLine = smoothstep(0.085 + wobble, 0.095 + wobble, edgeDist) * (1.0 - smoothstep(0.095 + wobble, 0.125 + wobble, edgeDist));
         col = mix(col, vec3(0.92, 0.99, 1.0), clamp(foamOuter * 0.88 + foamLine * 0.42, 0.0, 1.0));
 
-        // Distance fog blend
         float fogFactor = smoothstep(uFogNear, uFogFar, vFogDepth);
         col = mix(col, uFogColor, fogFactor);
         gl_FragColor = vec4(col, 1.0);
@@ -338,7 +325,6 @@ export function createTerrainMesh(spine) {
         positions[vi * 3 + 1] = n.pos.y + relY;
         positions[vi * 3 + 2] = n.pos.z + n.right.z * lat;
 
-        // Faceted low-poly color modulation
         let c;
         if (p <= 2) {
           c = shore;
@@ -361,7 +347,6 @@ export function createTerrainMesh(spine) {
           const b = a + 1;
           const d = baseOffset + (r + 1) * pCount + p;
           const e = d + 1;
-          // Ensure upward-facing winding on both left and right banks
           if (side === 1) {
             indices.push(a, b, d, b, e, d);
           } else {
@@ -376,7 +361,6 @@ export function createTerrainMesh(spine) {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.setIndex(indices);
-  // Non-indexed for crisp stylized flat-shaded low-poly look
   const flatGeo = geo.toNonIndexed();
   flatGeo.computeVertexNormals();
   geo.dispose();
@@ -461,7 +445,7 @@ export function createBoostMeshes(track, spine) {
       uniform vec3 uColorB;
       varying vec2 vUv;
       void main() {
-        float xDist = abs(vUv.x - 0.5) * 2.0; // 0 center, 1 edge
+        float xDist = abs(vUv.x - 0.5) * 2.0;
         float fadeEdge = 1.0 - smoothstep(0.68, 1.0, xDist);
         float speed = ${isDouble ? '5.4' : '3.8'};
         float chevron = fract(vUv.y * 1.15 - uTime * speed - xDist * 0.48);
@@ -501,19 +485,81 @@ export function createBoostMeshes(track, spine) {
 }
 
 // =========================================================================
-// DYNAMIC SKY DOME + SUN + FLUFFY LOW-POLY CLOUDS
+// ANIMATED 3D WHIRLPOOL VORTEXES (MAP 3: GLACIAR AUSTRAL)
+// =========================================================================
+export function createWhirlpoolMeshes(track, spine) {
+  const group = new THREE.Group();
+  const whirlMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+        float ang = atan(p.y, p.x);
+        float swirl = sin(ang * 4.0 + r * 14.0 - uTime * 7.5) * 0.5 + 0.5;
+        float rings = sin(r * 18.0 - uTime * 5.0) * 0.5 + 0.5;
+        float edge = 1.0 - smoothstep(0.75, 1.0, r);
+        float centerHole = smoothstep(0.0, 0.34, r);
+        vec3 deepCol = vec3(0.04, 0.16, 0.38);
+        vec3 foamCol = vec3(0.78, 0.96, 1.0);
+        vec3 col = mix(deepCol, foamCol, clamp(swirl * 0.65 + rings * 0.25, 0.0, 1.0) * centerHole);
+        float alpha = clamp((0.88 - r * 0.35) * edge, 0.0, 0.92);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+  });
+
+  const geo = new THREE.CircleGeometry(2.55, 24);
+  geo.rotateX(-Math.PI / 2);
+
+  for (let i = 0; i < NUM_SEGS; i++) {
+    const seg = track[i];
+    if (!seg.hazards || seg.hazards.length === 0) continue;
+    const n = spine[i + LEAD_SEGS];
+    for (const hz of seg.hazards) {
+      if (hz.type === 'whirlpool' && hz.center) {
+        const m = new THREE.Mesh(geo, whirlMat);
+        m.position.copy(n.pos).addScaledVector(n.right, hz.x * n.halfW);
+        m.position.y += 0.13;
+        group.add(m);
+      }
+    }
+  }
+
+  return { group, material: whirlMat };
+}
+
+// =========================================================================
+// DYNAMIC SKY DOME + SUN + AURORA BOREALIS + TWILIGHT STARS
 // =========================================================================
 export function createSkyDome() {
-  const geo = new THREE.SphereGeometry(280, 24, 16);
+  const geo = new THREE.SphereGeometry(280, 28, 18);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
     uniforms: {
+      uTime: { value: 0 },
       uTopColor: { value: new THREE.Color(0x48aef5) },
       uBotColor: { value: new THREE.Color(0xffe8b0) },
       uSunColor: { value: new THREE.Color(0xfff6d2) },
-      uSunDir: { value: new THREE.Vector3(0.32, 0.42, -0.85).normalize() }
+      uSunDir: { value: new THREE.Vector3(0.32, 0.42, -0.85).normalize() },
+      uAurora: { value: 0 },
+      uNight: { value: 0 }
     },
     vertexShader: `
       varying vec3 vDir;
@@ -523,19 +569,46 @@ export function createSkyDome() {
       }
     `,
     fragmentShader: `
+      uniform float uTime;
       uniform vec3 uTopColor;
       uniform vec3 uBotColor;
       uniform vec3 uSunColor;
       uniform vec3 uSunDir;
+      uniform float uAurora;
+      uniform float uNight;
       varying vec3 vDir;
+
       void main() {
         vec3 d = normalize(vDir);
         float h = clamp(d.y * 1.45 + 0.08, 0.0, 1.0);
         vec3 sky = mix(uBotColor, uTopColor, pow(h, 0.65));
 
+        // Sun disc & warm corona (dimmer during twilight/aurora)
         float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
-        sky += uSunColor * pow(sunAmt, 14.0) * 0.35;
-        sky += vec3(1.0, 0.99, 0.92) * smoothstep(0.994, 0.9985, sunAmt) * 0.95;
+        float sunMask = 1.0 - uNight * 0.55;
+        sky += uSunColor * pow(sunAmt, 14.0) * 0.35 * sunMask;
+        sky += vec3(1.0, 0.99, 0.92) * smoothstep(0.994, 0.9985, sunAmt) * 0.92 * sunMask;
+
+        // Animated Aurora Borealis ribbons in Glaciar Austral!
+        if (uAurora > 0.01 && d.y > 0.04) {
+          float wave1 = sin(d.x * 5.2 + uTime * 0.65 + sin(d.z * 3.0) * 1.5);
+          float wave2 = sin(d.x * 9.0 - uTime * 0.45 + d.z * 2.4);
+          float bandY = exp(-pow((d.y - 0.30 - wave1 * 0.08) * 6.5, 2.0));
+          float curtain = smoothstep(-0.2, 0.9, wave2) * bandY;
+          vec3 aurGreen = vec3(0.22, 0.98, 0.72);
+          vec3 aurViolet = vec3(0.58, 0.36, 0.98);
+          vec3 aurCol = mix(aurGreen, aurViolet, smoothstep(0.24, 0.46, d.y));
+          sky += aurCol * curtain * uAurora * 0.78;
+        }
+
+        // Subtle stars in dusk/night biomes
+        if (uNight > 0.15 && d.y > 0.12) {
+          vec2 sg = floor(vec2(atan(d.z, d.x) * 42.0, d.y * 55.0));
+          float starHash = fract(sin(dot(sg, vec2(127.1, 311.7))) * 43758.5453);
+          float twinkle = 0.65 + 0.35 * sin(uTime * 3.2 + starHash * 25.0);
+          float star = step(0.986, starHash) * smoothstep(0.14, 0.42, d.y) * twinkle;
+          sky += vec3(0.92, 0.96, 1.0) * star * uNight * 0.9;
+        }
 
         gl_FragColor = vec4(sky, 1.0);
       }
@@ -579,6 +652,94 @@ export function createClouds(spine) {
   }
 
   return group;
+}
+
+// =========================================================================
+// 3D AMBIENT WEATHER SYSTEM (FIREFLIES IN MANGLAR, FALLING SNOW IN GLACIAR)
+// =========================================================================
+export class WeatherSystem3D {
+  constructor(scene) {
+    this.count = 130;
+    this.mode = null;
+    this.items = [];
+    this.dummy = new THREE.Object3D();
+    this.tmpColor = new THREE.Color();
+
+    const geo = new THREE.OctahedronGeometry(0.14, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.mesh = new THREE.InstancedMesh(geo, mat, this.count);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+
+    for (let i = 0; i < this.count; i++) {
+      this.items.push({
+        ox: (Math.random() - 0.5) * 34,
+        oy: Math.random() * 14,
+        oz: (Math.random() - 0.5) * 38,
+        speed: 0.7 + Math.random() * 0.9,
+        phase: Math.random() * Math.PI * 2,
+        size: 0.65 + Math.random() * 0.75
+      });
+    }
+    scene.add(this.mesh);
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.mesh.visible = Boolean(mode);
+    if (!mode) return;
+    for (let i = 0; i < this.count; i++) {
+      if (mode === 'fireflies') {
+        this.tmpColor.setHex(i % 3 === 0 ? 0xd9ff54 : 0xffe46b);
+      } else {
+        this.tmpColor.setHex(i % 4 === 0 ? 0xdbf4ff : 0xffffff);
+      }
+      this.mesh.setColorAt(i, this.tmpColor);
+    }
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+
+  update(dt, time, focusPos, intensity = 1) {
+    if (!this.mode) return;
+    const d = this.dummy;
+    const isSnow = this.mode === 'snow';
+    const activeCount = isSnow ? this.count : Math.min(this.count, Math.floor(65 + intensity * 65));
+
+    for (let i = 0; i < this.count; i++) {
+      if (i >= activeCount) {
+        d.scale.set(0, 0, 0);
+        d.updateMatrix();
+        this.mesh.setMatrixAt(i, d.matrix);
+        continue;
+      }
+      const it = this.items[i];
+      if (isSnow) {
+        it.oy -= dt * (3.6 * it.speed);
+        if (it.oy < -1) it.oy = 15;
+        const wx = focusPos.x + it.ox + Math.sin(time * 1.4 + it.phase) * 1.2;
+        const wy = focusPos.y + it.oy;
+        const wz = focusPos.z + it.oz + Math.cos(time * 1.1 + it.phase) * 0.9;
+        d.position.set(wx, wy, wz);
+        d.rotation.set(time * 2 + it.phase, time * 1.5, 0);
+        const s = it.size * 0.85;
+        d.scale.set(s, s, s);
+      } else {
+        // Floating pulsing fireflies hovering over the river & mangrove banks
+        const pulse = 0.45 + 0.55 * Math.sin(time * (2.6 + it.speed) + it.phase);
+        const wx = focusPos.x + it.ox * 0.85 + Math.sin(time * 0.9 + it.phase) * 2.0;
+        const wy = focusPos.y + 0.8 + (it.oy % 6.2) + Math.cos(time * 1.4 + it.phase) * 0.65;
+        const wz = focusPos.z + it.oz * 0.9 - 6;
+        d.position.set(wx, wy, wz);
+        d.rotation.set(0, time + it.phase, 0);
+        const s = it.size * (0.4 + pulse * 0.95);
+        d.scale.set(s, s, s);
+      }
+      d.updateMatrix();
+      this.mesh.setMatrixAt(i, d.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // =========================================================================

@@ -1,5 +1,5 @@
-// Shared game balance, Map 1 data, persistence (compatible with 2D index.html),
-// deterministic track generator, and procedural Web Audio SFX.
+// Shared game balance, all 3 maps data, persistence (100% compatible with 2D index.html),
+// deterministic parametrized track generator, and procedural Web Audio SFX.
 
 export const SAVE_KEY = 'koala_rio_save_v1';
 export const SEG_LEN = 200;
@@ -18,10 +18,12 @@ export const UPGRADE_COSTS = {
 
 export const INCOME_MULT = [1.0, 1.3, 1.6, 2.0, 2.4, 2.8, 3.2, 3.6];
 
+// Map 1 — Arroyo Eucalipto
 export const ARROYO_BIOMES = [
   {
     start: 0,
     name: 'Pradera de Eucaliptos',
+    scenery: 'arroyo_meadow',
     skyTop: [72, 174, 245],
     skyBot: [255, 232, 176],
     fog: [188, 232, 244],
@@ -34,11 +36,14 @@ export const ARROYO_BIOMES = [
     shoreB: [220, 192, 134],
     waterA: [26, 186, 206],
     waterB: [18, 152, 178],
-    cliffHeight: 8.5
+    cliffHeight: 8.5,
+    aurora: 0,
+    ambientNight: 0
   },
   {
     start: 450,
     name: 'Garganta de Piedra Roja',
+    scenery: 'arroyo_canyon',
     skyTop: [68, 154, 228],
     skyBot: [255, 198, 132],
     fog: [236, 198, 158],
@@ -51,11 +56,14 @@ export const ARROYO_BIOMES = [
     shoreB: [212, 158, 104],
     waterA: [22, 172, 194],
     waterB: [16, 142, 168],
-    cliffHeight: 20.0
+    cliffHeight: 20.0,
+    aurora: 0,
+    ambientNight: 0
   },
   {
     start: 950,
     name: 'Valle Esmeralda',
+    scenery: 'arroyo_emerald',
     skyTop: [86, 174, 240],
     skyBot: [255, 214, 168],
     fog: [192, 228, 222],
@@ -68,11 +76,14 @@ export const ARROYO_BIOMES = [
     shoreB: [220, 198, 150],
     waterA: [22, 196, 198],
     waterB: [16, 162, 174],
-    cliffHeight: 11.5
+    cliffHeight: 11.5,
+    aurora: 0,
+    ambientNight: 0
   },
   {
     start: 1500,
     name: 'Laguna de la Meta',
+    scenery: 'arroyo_emerald',
     skyTop: [240, 132, 86],
     skyBot: [255, 224, 138],
     fog: [250, 202, 146],
@@ -85,28 +96,241 @@ export const ARROYO_BIOMES = [
     shoreB: [226, 184, 114],
     waterA: [32, 186, 196],
     waterB: [22, 154, 172],
-    cliffHeight: 7.0
+    cliffHeight: 7.0,
+    aurora: 0,
+    ambientNight: 0.1
   }
 ];
 
-export const MAP_1 = {
-  id: 'arroyo',
-  num: 1,
-  name: 'Arroyo Eucalipto',
-  seed: 20261222,
-  biomes: ARROYO_BIOMES,
-  obstacles: ['rock', 'log'],
-  lowObstacle: 'log',
-  minObsGap: 14,
-  diffBoost: 0,
-  curveAmp: 3.0
-};
-
-export const ALL_MAP_IDS = [
-  { id: 'arroyo', unlockCost: 0 },
-  { id: 'manglar', unlockCost: 12 },
-  { id: 'glaciar', unlockCost: 25 }
+// Map 2 — Selva Manglar (crocodiles that sway across the lane, fireflies at dusk)
+export const MANGLAR_BIOMES = [
+  {
+    start: 0,
+    name: 'Manglar Esmeralda',
+    scenery: 'mangrove',
+    skyTop: [74, 182, 212],
+    skyBot: [224, 246, 196],
+    fog: [176, 226, 204],
+    sun: [248, 252, 208],
+    mtnFar: [86, 148, 130],
+    mtnNear: [44, 120, 82],
+    grassA: [52, 150, 72],
+    grassB: [40, 132, 58],
+    shoreA: [170, 148, 94],
+    shoreB: [150, 128, 78],
+    waterA: [32, 172, 152],
+    waterB: [22, 146, 132],
+    cliffHeight: 10.5,
+    aurora: 0,
+    ambientNight: 0
+  },
+  {
+    start: 450,
+    name: 'Cascadas de Lianas',
+    scenery: 'jungle',
+    skyTop: [108, 196, 206],
+    skyBot: [232, 248, 218],
+    fog: [172, 224, 212],
+    sun: [255, 250, 216],
+    mtnFar: [66, 128, 118],
+    mtnNear: [32, 104, 68],
+    grassA: [40, 138, 64],
+    grassB: [28, 118, 52],
+    shoreA: [134, 120, 88],
+    shoreB: [116, 102, 72],
+    waterA: [28, 178, 172],
+    waterB: [18, 150, 148],
+    cliffHeight: 16.5,
+    aurora: 0,
+    ambientNight: 0
+  },
+  {
+    start: 950,
+    name: 'Pantano de Luciérnagas',
+    scenery: 'swamp',
+    skyTop: [54, 56, 124],
+    skyBot: [232, 148, 124],
+    fog: [122, 106, 142],
+    sun: [255, 184, 138],
+    mtnFar: [82, 70, 122],
+    mtnNear: [42, 74, 68],
+    grassA: [54, 104, 66],
+    grassB: [44, 88, 56],
+    shoreA: [118, 104, 82],
+    shoreB: [102, 90, 70],
+    waterA: [34, 124, 128],
+    waterB: [24, 102, 110],
+    cliffHeight: 11.5,
+    aurora: 0,
+    ambientNight: 0.42
+  },
+  {
+    start: 1500,
+    name: 'Laguna Turquesa',
+    scenery: 'jungle',
+    skyTop: [250, 146, 100],
+    skyBot: [255, 228, 160],
+    fog: [248, 204, 152],
+    sun: [255, 220, 146],
+    mtnFar: [148, 110, 128],
+    mtnNear: [68, 112, 74],
+    grassA: [86, 162, 74],
+    grassB: [70, 144, 60],
+    shoreA: [236, 210, 150],
+    shoreB: [218, 192, 132],
+    waterA: [28, 198, 198],
+    waterB: [18, 170, 178],
+    cliffHeight: 7.5,
+    aurora: 0,
+    ambientNight: 0.08
+  }
 ];
+
+// Map 3 — Glaciar Austral (icebergs, snowy logs, whirlpools, falling snow, aurora sky)
+export const GLACIAR_BIOMES = [
+  {
+    start: 0,
+    name: 'Bosque de Pinos Nevados',
+    scenery: 'pines',
+    skyTop: [106, 170, 232],
+    skyBot: [224, 238, 252],
+    fog: [204, 224, 244],
+    sun: [244, 250, 255],
+    mtnFar: [164, 184, 214],
+    mtnNear: [118, 148, 176],
+    grassA: [236, 242, 250],
+    grassB: [218, 228, 244],
+    shoreA: [194, 214, 232],
+    shoreB: [178, 200, 222],
+    waterA: [46, 150, 208],
+    waterB: [36, 130, 190],
+    cliffHeight: 12.0,
+    aurora: 0.08,
+    ambientNight: 0.05
+  },
+  {
+    start: 450,
+    name: 'Glaciar Azul',
+    scenery: 'ice',
+    skyTop: [88, 150, 226],
+    skyBot: [208, 232, 252],
+    fog: [186, 218, 246],
+    sun: [232, 248, 255],
+    mtnFar: [146, 194, 232],
+    mtnNear: [104, 168, 216],
+    grassA: [212, 234, 250],
+    grassB: [192, 220, 244],
+    shoreA: [166, 214, 242],
+    shoreB: [146, 198, 232],
+    waterA: [36, 138, 216],
+    waterB: [28, 118, 198],
+    cliffHeight: 18.5,
+    aurora: 0.25,
+    ambientNight: 0.1
+  },
+  {
+    start: 950,
+    name: 'Cañón de Cristal',
+    scenery: 'crystal',
+    skyTop: [46, 62, 136],
+    skyBot: [144, 122, 212],
+    fog: [112, 116, 184],
+    sun: [204, 218, 255],
+    mtnFar: [100, 108, 176],
+    mtnNear: [74, 94, 152],
+    grassA: [196, 208, 238],
+    grassB: [178, 194, 228],
+    shoreA: [148, 168, 216],
+    shoreB: [132, 152, 202],
+    waterA: [40, 110, 194],
+    waterB: [30, 92, 174],
+    cliffHeight: 21.0,
+    aurora: 0.72,
+    ambientNight: 0.42
+  },
+  {
+    start: 1500,
+    name: 'Lago Aurora',
+    scenery: 'pines',
+    skyTop: [24, 34, 92],
+    skyBot: [88, 216, 186],
+    fog: [76, 136, 164],
+    sun: [176, 255, 232],
+    mtnFar: [66, 90, 150],
+    mtnNear: [48, 82, 122],
+    grassA: [222, 234, 250],
+    grassB: [204, 222, 244],
+    shoreA: [184, 206, 232],
+    shoreB: [168, 192, 222],
+    waterA: [36, 152, 202],
+    waterB: [28, 130, 186],
+    cliffHeight: 9.0,
+    aurora: 1.0,
+    ambientNight: 0.48
+  }
+];
+
+export const MAPS = [
+  {
+    id: 'arroyo',
+    num: 1,
+    name: 'Arroyo Eucalipto',
+    shortName: 'ARROYO EUCALIPTO',
+    seed: 20261222,
+    biomes: ARROYO_BIOMES,
+    legacyScenery: true,
+    obstacles: ['rock', 'log'],
+    lowObstacle: 'log',
+    minObsGap: 14,
+    diffBoost: 0,
+    curveAmp: 3.0,
+    unlockCost: 0,
+    hazard: null,
+    weather: null,
+    dockTheme: 'wood'
+  },
+  {
+    id: 'manglar',
+    num: 2,
+    name: 'Selva Manglar',
+    shortName: 'SELVA MANGLAR',
+    seed: 77031415,
+    biomes: MANGLAR_BIOMES,
+    legacyScenery: false,
+    obstacles: ['croc', 'log'],
+    lowObstacle: 'log',
+    minObsGap: 13,
+    diffBoost: 0.15,
+    curveAmp: 3.3,
+    unlockCost: 12,
+    hazard: null,
+    weather: 'fireflies',
+    dockTheme: 'bamboo'
+  },
+  {
+    id: 'glaciar',
+    num: 3,
+    name: 'Glaciar Austral',
+    shortName: 'GLACIAR AUSTRAL',
+    seed: 31415926,
+    biomes: GLACIAR_BIOMES,
+    legacyScenery: false,
+    obstacles: ['iceberg', 'snowlog'],
+    lowObstacle: 'snowlog',
+    minObsGap: 12,
+    diffBoost: 0.3,
+    curveAmp: 3.2,
+    unlockCost: 25,
+    hazard: 'whirlpool',
+    weather: 'snow',
+    dockTheme: 'frost'
+  }
+];
+
+export const OBSTACLE_TYPES = new Set(['rock', 'log', 'croc', 'iceberg', 'snowlog']);
+export function isObstacle(type) {
+  return OBSTACLE_TYPES.has(type);
+}
 
 export const KOALA_SKINS = [
   { id: 'classic', name: 'Clásico', cost: 0, fur: '#9aa3a8', head: '#a8b2b8', ear: '#8c969c', arm: '#8d969c', feet: '#737c82', belly: '#eff1f2', tuft: '#c0c8cd', earInner: '#f5efe8', outline: '#40484d', scarf: '#14a6d4', scarfDark: '#0c526e', hat: 'leaf' },
@@ -142,11 +366,6 @@ export const MISSION_DEFS = [
 export const MISSION_REWARD_GEMS = 2;
 export const MISSION_ALL_BONUS_GEMS = 3;
 
-export const OBSTACLE_TYPES = new Set(['rock', 'log']);
-export function isObstacle(type) {
-  return OBSTACLE_TYPES.has(type);
-}
-
 export function clampInt(v, min, max) {
   return Math.max(min, Math.min(max, Math.floor(v)));
 }
@@ -174,7 +393,7 @@ export function formatNum(n) {
 
 export function defaultSave() {
   const maps = {};
-  for (const m of ALL_MAP_IDS) {
+  for (const m of MAPS) {
     maps[m.id] = { best: 0, done: false, unlocked: m.unlockCost === 0 };
   }
   return {
@@ -208,7 +427,7 @@ export function loadSave() {
       hoja: clampInt(parsed.levels?.hoja ?? 1, 1, MAX_LVL),
       ingresos: clampInt(parsed.levels?.ingresos ?? 1, 1, MAX_LVL)
     };
-    for (const m of ALL_MAP_IDS) {
+    for (const m of MAPS) {
       const p = parsed.maps?.[m.id];
       if (p) {
         s.maps[m.id] = {
@@ -222,7 +441,7 @@ export function loadSave() {
     if (parsed.map1Completed) s.maps.arroyo.done = true;
     s.bestDist = s.maps.arroyo.best;
     s.map1Completed = s.maps.arroyo.done;
-    if (ALL_MAP_IDS.some((m) => m.id === parsed.selectedMap)) s.selectedMap = parsed.selectedMap;
+    if (MAPS.some((m) => m.id === parsed.selectedMap)) s.selectedMap = parsed.selectedMap;
 
     const validK = new Set(KOALA_SKINS.map((k) => k.id));
     const validL = new Set(LEAF_SKINS.map((k) => k.id));
@@ -242,6 +461,15 @@ export function persistSave(save) {
   } catch {
     // Storage unavailable
   }
+}
+
+export function getMapById(id) {
+  return MAPS.find((m) => m.id === id) || MAPS[0];
+}
+
+export function isPrevMapDone(save, map) {
+  const i = MAPS.indexOf(map);
+  return i <= 0 || save.maps[MAPS[i - 1].id].done;
 }
 
 export function getActiveKoalaSkin(save) {
@@ -264,8 +492,16 @@ export function getStats(save) {
   };
 }
 
-export function getBiomePalette(meters) {
-  const list = ARROYO_BIOMES;
+export function biomeAt(map, meters) {
+  let b = map.biomes[0];
+  for (const cand of map.biomes) {
+    if (meters >= cand.start) b = cand;
+  }
+  return b;
+}
+
+export function getBiomePalette(map, meters) {
+  const list = map.biomes;
   let a = list[0];
   let b = list[0];
   let t = 0;
@@ -284,6 +520,7 @@ export function getBiomePalette(meters) {
   }
   return {
     name: t > 0.5 ? b.name : a.name,
+    scenery: t > 0.5 ? b.scenery : a.scenery,
     skyTop: lerpColor(a.skyTop, b.skyTop, t),
     skyBot: lerpColor(a.skyBot, b.skyBot, t),
     fog: lerpColor(a.fog, b.fog, t),
@@ -296,12 +533,14 @@ export function getBiomePalette(meters) {
     shoreB: lerpColor(a.shoreB, b.shoreB, t),
     waterA: lerpColor(a.waterA, b.waterA, t),
     waterB: lerpColor(a.waterB, b.waterB, t),
-    cliffHeight: lerp(a.cliffHeight, b.cliffHeight, t)
+    cliffHeight: lerp(a.cliffHeight, b.cliffHeight, t),
+    aurora: lerp(a.aurora || 0, b.aurora || 0, t),
+    ambientNight: lerp(a.ambientNight || 0, b.ambientNight || 0, t)
   };
 }
 
 // =========================================================================
-// DETERMINISTIC MAP 1 TRACK GENERATOR (IDENTICAL LAYOUT TO 2D VERSION)
+// DETERMINISTIC PARAMETRIZED TRACK GENERATOR (IDENTICAL LAYOUT TO 2D)
 // =========================================================================
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -314,8 +553,44 @@ function mulberry32(seed) {
   };
 }
 
-export function buildMap1Track() {
-  const map = MAP_1;
+function addWhirlpool(segs, center, x) {
+  for (let k = -1; k <= 1; k++) {
+    const s = segs[center + k];
+    if (s) s.hazards.push({ type: 'whirlpool', x, w: 0.46, center: k === 0 });
+  }
+}
+
+function placeScenery(kind, rng, side, seg, i) {
+  const push = (type, xMin, xRange, sMin, sRange) => {
+    seg.scenery.push({ type, x: side * (xMin + rng() * xRange), s: sMin + rng() * sRange });
+  };
+  if (kind === 'mangrove') {
+    if (rng() < 0.34) push('mangrove', 1.48, 1.4, 0.85, 0.5);
+    else if (rng() < 0.22) push('fern', 1.14, 0.32, 0.8, 0.5);
+    else if (rng() < 0.14) push('palm', 1.58, 1.3, 0.9, 0.4);
+  } else if (kind === 'jungle') {
+    if (rng() < 0.36) push('palm', 1.5, 1.5, 0.85, 0.5);
+    else if (rng() < 0.24) push('fern', 1.12, 0.35, 0.85, 0.5);
+    else if (rng() < 0.1) push('hut', 2.1, 0.6, 0.95, 0.2);
+  } else if (kind === 'swamp') {
+    if (rng() < 0.32) push('mangrove', 1.5, 1.5, 0.9, 0.5);
+    else if (rng() < 0.2) push('reeds', 1.12, 0.18, 0.85, 0.4);
+    else if (rng() < 0.12) push('lantern', 1.28, 0, 1, 0);
+  } else if (kind === 'pines') {
+    if (rng() < 0.42) push(rng() < 0.65 ? 'snowpine' : 'pine', 1.5, 1.5, 0.85, 0.55);
+    else if (rng() < 0.08) push('igloo', 2.1, 0.7, 0.9, 0.25);
+    else if (i % 5 === 0 && rng() < 0.5) push('lantern', 1.28, 0, 1, 0);
+  } else if (kind === 'ice') {
+    if (rng() < 0.32) push('iceCrystal', 1.42, 1.4, 0.85, 0.6);
+    else if (rng() < 0.24) push('snowpine', 1.6, 1.4, 0.8, 0.45);
+    else if (rng() < 0.07) push('igloo', 2.1, 0.7, 0.9, 0.25);
+  } else if (kind === 'crystal') {
+    if (rng() < 0.42) push('iceCrystal', 1.4, 1.5, 0.9, 0.7);
+    else if (rng() < 0.14) push('snowpine', 1.7, 1.3, 0.8, 0.4);
+  }
+}
+
+export function buildTrack(map) {
   const rng = mulberry32(map.seed);
   const segs = [];
   const minGap = map.minObsGap;
@@ -330,6 +605,7 @@ export function buildMap1Track() {
       items: [],
       scenery: [],
       boosts: [],
+      hazards: [],
       arch: null
     });
   }
@@ -372,12 +648,19 @@ export function buildMap1Track() {
     segs[i].y = y;
   }
 
-  segs[3].arch = { type: 'start', label: '' };
+  segs[3].arch = { type: 'start', label: `MAPA ${map.num} · ${map.shortName}` };
   segs[200].arch = { type: 'milestone', label: '500m' };
   segs[400].arch = { type: 'milestone', label: '1000m' };
   segs[GOAL_SEG].arch = { type: 'goal', label: 'META 1500m' };
 
-  for (let i = 2; i < NUM_SEGS - 10; i++) {
+  if (!map.legacyScenery) {
+    for (let i = 2; i < NUM_SEGS - 10; i++) {
+      const kind = biomeAt(map, i * METERS_PER_SEG).scenery;
+      for (const side of [-1, 1]) placeScenery(kind, rng, side, segs[i], i);
+    }
+  }
+
+  for (let i = 2; map.legacyScenery && i < NUM_SEGS - 10; i++) {
     const meters = i * METERS_PER_SEG;
     for (const side of [-1, 1]) {
       if (meters < 450) {
@@ -452,7 +735,11 @@ export function buildMap1Track() {
       const otherLanes = lanes.filter((l) => activeLanes.every((a) => Math.abs(l - a) > 0.3));
       if (otherLanes.length > 0 && idx >= 28 && segTarget < GOAL_SEG - 6 && segTarget - lastObsIdx >= minGap && rng() < 0.45) {
         const blockLane = otherLanes[Math.floor(rng() * otherLanes.length)];
-        segs[segTarget].items.push({ type: obsType(0.5), x: blockLane, y: 0, hit: false });
+        if (map.hazard === 'whirlpool' && rng() < 0.5) {
+          addWhirlpool(segs, segTarget, blockLane);
+        } else {
+          segs[segTarget].items.push({ type: obsType(0.5), x: blockLane, y: 0, hit: false });
+        }
         lastObsIdx = segTarget;
       }
       idx += len + 11;
@@ -509,7 +796,11 @@ export function buildMap1Track() {
         const blockCount = rng() < 0.28 + difficulty * 0.2 ? 2 : 1;
         for (let b = 0; b < blockCount; b++) {
           const obsX = blocked[b] + (rng() - 0.5) * 0.08;
-          segs[idx].items.push({ type: obsType(0.58), x: obsX, y: 0, hit: false });
+          if (map.hazard === 'whirlpool' && b === 1 && rng() < 0.6) {
+            addWhirlpool(segs, idx, blocked[b]);
+          } else {
+            segs[idx].items.push({ type: obsType(0.58), x: obsX, y: 0, hit: false });
+          }
         }
         lastObsIdx = idx;
       }
@@ -524,6 +815,16 @@ export function buildMap1Track() {
         }
       }
       idx += Math.max(13, 16 - Math.floor(difficulty * 2));
+    }
+  }
+
+  for (const seg of segs) {
+    for (const it of seg.items) {
+      if (it.type === 'croc') {
+        it.baseX = it.x;
+        it.phase = rng() * Math.PI * 2;
+        it.swayAmp = 0.12 + rng() * 0.06;
+      }
     }
   }
 

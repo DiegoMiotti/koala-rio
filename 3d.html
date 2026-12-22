@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Koala Río 3D (Prototipo) — Arroyo Eucalipto</title>
+  <title>Koala Río 3D — 3 Mapas, Mejoras y Skins</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231fb6c8'/%3E%3Cpath d='M10 42 C18 20, 38 14, 54 18 C50 38, 34 50, 14 48 Z' fill='%233ad457' stroke='%23165c26' stroke-width='4'/%3E%3Ccircle cx='32' cy='28' r='11' fill='%23a3acb2' stroke='%233e464b' stroke-width='3'/%3E%3Ccircle cx='21' cy='22' r='5' fill='%238c969c'/%3E%3Ccircle cx='43' cy='22' r='5' fill='%238c969c'/%3E%3Cellipse cx='32' cy='30' rx='3.5' ry='4.5' fill='%232a2e33'/%3E%3C/svg%3E" />
-  <meta name="description" content="Prototipo 3D con Three.js de Koala Río — Mapa 1: Arroyo Eucalipto." />
+  <meta name="description" content="Prototipo 3D con Three.js de Koala Río con los 3 mapas, mejoras evolutivas y skins." />
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -152,6 +152,19 @@
       margin: 0 2px;
     }
 
+    .sandbox-tag {
+      background: linear-gradient(90deg, #ff9922, #ff5436);
+      border: 2px solid #fff3b0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+    }
+
     .icon-btn {
       width: 44px;
       height: 44px;
@@ -159,7 +172,7 @@
       border: 3px solid #0f568a;
       background: linear-gradient(180deg, #54c4ff 0%, #2396e6 60%, #1672ba 100%);
       color: #fff;
-      font-size: 21px;
+      font-size: 20px;
       line-height: 1;
       display: inline-flex;
       align-items: center;
@@ -177,8 +190,8 @@
 
     .mode-switch-btn {
       width: auto;
-      padding: 0 12px;
-      gap: 5px;
+      padding: 0 11px;
+      gap: 4px;
       font-size: 13px;
       font-weight: 900;
       letter-spacing: 0.04em;
@@ -224,6 +237,13 @@
       box-shadow: 0 5px 0 #0e4e82, 0 8px 16px rgba(0, 0, 0, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.5);
     }
 
+    .action-btn.amber {
+      background: linear-gradient(180deg, #ffe066 0%, #f5a623 65%, #d67d0b 100%);
+      border-color: #874900;
+      color: #fffaf0;
+      box-shadow: 0 5px 0 #874900, 0 8px 16px rgba(0, 0, 0, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    }
+
     .action-btn.purple {
       background: linear-gradient(180deg, #b57bff 0%, #8445e6 60%, #6328ba 100%);
       border-color: #411870;
@@ -247,7 +267,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: max(12px, env(safe-area-inset-top)) 12px 0;
     }
 
@@ -260,8 +280,9 @@
 
     .hub-top-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .hub-title-wrap {
@@ -273,7 +294,7 @@
       flex-direction: column;
       align-items: center;
       gap: 5px;
-      width: min(92vw, 410px);
+      width: min(94vw, 420px);
       text-align: center;
     }
 
@@ -287,7 +308,7 @@
 
     .game-logo {
       margin: 0;
-      font-size: clamp(28px, 6.4vw, 40px);
+      font-size: clamp(26px, 6.2vw, 38px);
       font-weight: 900;
       letter-spacing: 0.03em;
       color: #fffbe8;
@@ -301,25 +322,50 @@
       background: linear-gradient(135deg, #b57bff 0%, #6f33e6 100%);
       border: 2.5px solid #fff3c4;
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.06em;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       box-shadow: 0 3px 0 #3f1875, 0 6px 12px rgba(0, 0, 0, 0.25);
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     }
 
+    .map-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .map-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
     .map-badge {
-      padding: 6px 14px;
-      font-size: 13px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.04em;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       border-radius: 12px;
       white-space: nowrap;
+      max-width: 72vw;
+    }
+
+    .map-badge.locked {
+      filter: grayscale(0.55) brightness(0.9);
+    }
+
+    .map-badge .map-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .map-badge .goal-check {
@@ -341,12 +387,22 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     }
 
+    .map-lock-note {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff6d8;
+      background: rgba(130, 42, 20, 0.78);
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
     .hub-bottom {
       padding: 0 10px max(12px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .hub-play-wrap {
@@ -357,10 +413,21 @@
     }
 
     .play-btn {
-      font-size: 21px;
-      padding: 12px 34px;
+      font-size: 20px;
+      padding: 11px 30px;
       border-radius: 20px;
       animation: gentlePulse 2.2s ease-in-out infinite;
+    }
+
+    .play-btn.locked {
+      animation: none;
+    }
+
+    .sandbox-try-btn {
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border-width: 2px;
     }
 
     @keyframes gentlePulse {
@@ -369,7 +436,7 @@
     }
 
     .swipe-hint {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.04em;
       color: #fff;
@@ -389,12 +456,12 @@
       background: linear-gradient(180deg, #faf0d4 0%, #edd9ae 100%);
       border: 3px solid var(--wood-dark);
       border-radius: 16px;
-      padding: 7px 6px 8px;
+      padding: 6px 6px 7px;
       box-shadow: 0 4px 0 rgba(44, 24, 10, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.7);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       min-width: 0;
     }
 
@@ -430,6 +497,20 @@
       flex-shrink: 0;
     }
 
+    .upgrade-art {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .upgrade-art svg {
+      width: 30px;
+      height: 30px;
+      filter: drop-shadow(0 2px 1px rgba(60, 34, 12, 0.25));
+    }
+
     .upgrade-stat {
       font-size: 11px;
       font-weight: 800;
@@ -442,7 +523,7 @@
       grid-template-columns: repeat(7, 1fr);
       gap: 2px;
       width: 100%;
-      margin: 2px 0;
+      margin: 1px 0 2px;
     }
 
     .pip {
@@ -479,6 +560,121 @@
       box-shadow: 0 4px 0 rgba(44, 24, 10, 0.55), 0 0 0 2.5px #57e66b, inset 0 2px 0 rgba(255, 255, 255, 0.8);
     }
 
+    /* ---------- LIVE 3D SKINS DRAWER (LEAVES KOALA VISIBLE ABOVE!) ---------- */
+    .skins-drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(16, 26, 34, 0.08) 0%, rgba(16, 26, 34, 0.52) 60%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+      z-index: 32;
+      pointer-events: auto;
+    }
+
+    .skins-drawer {
+      width: min(100%, 460px);
+      background: linear-gradient(180deg, #fcf2d8 0%, #eed8aa 100%);
+      border: 4px solid var(--wood-dark);
+      border-radius: 22px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 0 rgba(44, 24, 10, 0.55), 0 18px 40px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 54vh;
+      overflow-y: auto;
+    }
+
+    .skins-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .skins-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      color: #4f2a0f;
+    }
+
+    .skin-tabs {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .skin-tab {
+      flex: 1;
+      padding: 7px;
+      font-size: 13px;
+      border-radius: 12px;
+    }
+
+    .skin-tab:not(.active) {
+      filter: saturate(0.3) brightness(0.92);
+    }
+
+    .skin-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .skin-item {
+      background: rgba(255, 255, 255, 0.72);
+      border: 2.5px solid rgba(90, 52, 27, 0.3);
+      border-radius: 14px;
+      padding: 7px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .skin-item.equipped {
+      border-color: #2fbf4a;
+      box-shadow: 0 0 0 2px rgba(47, 191, 74, 0.35);
+    }
+
+    .skin-swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #4f2a0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .skin-item.locked .skin-swatch {
+      filter: grayscale(0.55) brightness(0.85);
+    }
+
+    .skin-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #4f2a0f;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .skin-btn {
+      width: 100%;
+      padding: 5px 4px;
+      font-size: 11px;
+      border-radius: 10px;
+      border-width: 2px;
+      gap: 3px;
+    }
+
     /* ---------- LAUNCH SCREEN ---------- */
     .launch-top {
       display: flex;
@@ -489,18 +685,18 @@
 
     .launch-gauge {
       position: absolute;
-      top: clamp(68px, 14vh, 120px);
+      top: max(54px, calc(env(safe-area-inset-top) + 46px));
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       width: min(260px, 72vw);
     }
 
     .launch-pct {
-      font-size: clamp(32px, 8vw, 44px);
+      font-size: clamp(30px, 7.6vw, 42px);
       font-weight: 900;
       color: #fff;
       -webkit-text-stroke: 2.5px #452610;
@@ -517,7 +713,7 @@
 
     .launch-bar-track {
       width: 100%;
-      height: 16px;
+      height: 15px;
       border-radius: 999px;
       background: rgba(34, 22, 12, 0.58);
       border: 2.5px solid #fff5db;
@@ -552,7 +748,7 @@
       background: rgba(235, 118, 22, 0.92);
       border: 2px solid #fff3b0;
       border-radius: 999px;
-      padding: 3px 11px;
+      padding: 2px 11px;
       opacity: 0;
       transform: translateY(-4px);
       transition: opacity 0.14s ease, transform 0.14s ease;
@@ -564,22 +760,22 @@
     }
 
     .mission-board {
-      width: min(310px, 88vw);
+      width: min(300px, 86vw);
       background: rgba(34, 24, 16, 0.64);
       border: 2px solid rgba(255, 240, 200, 0.4);
       border-radius: 14px;
-      padding: 7px 10px;
+      padding: 6px 10px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       backdrop-filter: blur(4px);
       transition: opacity 0.18s ease;
     }
 
     .mission-board.hidden-soft { opacity: 0; }
-    .mission-board-title { font-size: 11px; font-weight: 900; letter-spacing: 0.08em; color: #ffe066; text-align: center; }
-    .mission-row { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; color: #fff; }
-    .mission-row .m-icon { width: 20px; text-align: center; flex-shrink: 0; }
+    .mission-board-title { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; color: #ffe066; text-align: center; }
+    .mission-row { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #fff; }
+    .mission-row .m-icon { width: 18px; text-align: center; flex-shrink: 0; }
     .mission-row .m-text { flex: 1; min-width: 0; }
     .mission-row .m-reward { font-size: 11px; color: #7ff3ff; flex-shrink: 0; }
 
@@ -587,20 +783,20 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
-      padding: 0 12px max(18px, env(safe-area-inset-bottom));
+      gap: 12px;
+      padding: 0 12px max(16px, env(safe-area-inset-bottom));
     }
 
     .drag-guide {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       transition: opacity 0.18s ease;
     }
 
     .drag-guide.hidden-soft { opacity: 0; }
-    .drag-hand { font-size: 30px; animation: bobDown 1.15s ease-in-out infinite; }
+    .drag-hand { font-size: 28px; animation: bobDown 1.15s ease-in-out infinite; }
     @keyframes bobDown { 0%, 100% { transform: translateY(0); } 55% { transform: translateY(10px); } }
     .drag-text { font-size: 14px; font-weight: 900; letter-spacing: 0.06em; color: #fff; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65); }
     .drag-subtext { font-size: 11px; font-weight: 700; color: rgba(255, 250, 235, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
@@ -682,7 +878,7 @@
       font-size: 11px;
       font-weight: 800;
       color: #fffdf5;
-      background: rgba(20, 42, 52, 0.5);
+      background: rgba(20, 42, 52, 0.52);
       border-radius: 999px;
       padding: 2px 10px;
     }
@@ -815,10 +1011,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
     }
 
-    .modal-title { margin: 0; font-size: 24px; font-weight: 900; text-align: center; color: #4f2a0f; }
+    .modal-title { margin: 0; font-size: 23px; font-weight: 900; text-align: center; color: #4f2a0f; }
     .modal-title.win { color: #1c852d; }
     .new-record-pill { background: linear-gradient(90deg, #ffb800, #ff6d24); color: #fff; font-size: 12px; font-weight: 900; padding: 3px 12px; border-radius: 999px; border: 2px solid #fff3bd; }
 
@@ -847,16 +1043,25 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       background: rgba(255, 255, 255, 0.6);
       border: 2px solid rgba(90, 52, 27, 0.25);
       border-radius: 14px;
-      padding: 9px 14px;
+      padding: 8px 12px;
       font-weight: 800;
       color: #4f2a0f;
-      font-size: 14px;
+      font-size: 13px;
     }
 
-    .toggle-btn { padding: 6px 14px; font-size: 12px; border-radius: 10px; border-width: 2px; }
+    .settings-note {
+      margin: -4px 0 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7a4c25;
+      text-align: center;
+    }
+
+    .toggle-btn { padding: 6px 12px; font-size: 12px; border-radius: 10px; border-width: 2px; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -890,26 +1095,34 @@
         </div>
         <div class="hub-top-actions">
           <a class="icon-btn mode-switch-btn interactive" href="index.html" aria-label="Volver a versión 2D">← 2D</a>
+          <button class="icon-btn interactive" id="skinsBtn" aria-label="Skins 3D">🎨</button>
           <button class="icon-btn interactive" id="hubSettingsBtn" aria-label="Ajustes">⚙</button>
         </div>
       </div>
 
-      <div class="hub-title-wrap">
+      <div class="hub-title-wrap" id="hubTitleWrap">
         <div class="logo-row">
           <h1 class="game-logo">KOALA RÍO</h1>
-          <span class="proto-pill">PROTOTIPO 3D</span>
+          <span class="proto-pill">3D</span>
         </div>
-        <div class="wood-sign map-badge">
-          <span>MAPA 1 · ARROYO EUCALIPTO</span>
-          <span class="goal-check hidden" id="map1Check">✓</span>
+        <div class="map-selector">
+          <button class="icon-btn map-arrow interactive" id="mapPrevBtn" aria-label="Mapa anterior">◀</button>
+          <div class="wood-sign map-badge" id="mapBadge">
+            <span class="map-name" id="mapName">MAPA 1 · ARROYO EUCALIPTO</span>
+            <span class="goal-check hidden" id="mapCheck">✓</span>
+          </div>
+          <button class="icon-btn map-arrow interactive" id="mapNextBtn" aria-label="Mapa siguiente">▶</button>
         </div>
         <div class="hub-record" id="hubRecord">Récord: 0 m · Meta: 1500 m</div>
+        <button class="sandbox-tag interactive hidden" id="sandboxBadge" title="Toca para configurar o salir">🧪 MODO PRUEBA · Toca para ajustar</button>
+        <div class="map-lock-note hidden" id="mapLockNote"></div>
       </div>
 
       <div class="hub-bottom">
         <div class="hub-play-wrap">
           <button class="action-btn green play-btn interactive" id="playBtn">▶ JUGAR EN 3D</button>
-          <div class="swipe-hint">▲ o desliza hacia arriba</div>
+          <button class="action-btn purple sandbox-try-btn interactive hidden" id="trySandboxBtn">🧪 PROBAR MAPA Y MEJORAS (SIN GUARDAR)</button>
+          <div class="swipe-hint" id="swipeHint">▲ o desliza hacia arriba</div>
         </div>
 
         <div class="upgrades-row interactive">
@@ -917,6 +1130,14 @@
             <div class="upgrade-header">
               <span class="upgrade-name">LIANA</span>
               <span class="upgrade-lvl" id="lvlLiana">1</span>
+            </div>
+            <div class="upgrade-art">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M12 10 C13 24, 18 28, 24 29 C30 28, 35 24, 36 10" fill="none" stroke="#6b3e1a" stroke-width="6" stroke-linecap="round"/>
+                <path d="M24 28 L24 42" fill="none" stroke="#8a5226" stroke-width="7" stroke-linecap="round"/>
+                <path d="M12 12 Q24 22 36 12" fill="none" stroke="#36a64c" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="24" cy="17" r="4" fill="#d97a30" stroke="#5a341b" stroke-width="1.5"/>
+              </svg>
             </div>
             <div class="upgrade-stat" id="statLiana">64 km/h</div>
             <div class="upgrade-pips" id="pipsLiana"></div>
@@ -928,6 +1149,13 @@
               <span class="upgrade-name">HOJA</span>
               <span class="upgrade-lvl" id="lvlHoja">1</span>
             </div>
+            <div class="upgrade-art">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M8 34 C12 14, 28 8, 42 10 C40 26, 30 38, 12 38 Z" fill="#32b855" stroke="#185c29" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M10 35 C20 26, 29 19, 39 12" fill="none" stroke="#b9f5b8" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M21 26 L19 18 M28 20 L31 27 M17 30 L24 33" fill="none" stroke="#8de89b" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </div>
             <div class="upgrade-stat" id="statHoja">Máx 96</div>
             <div class="upgrade-pips" id="pipsHoja"></div>
             <button class="action-btn green upgrade-buy" id="buyHoja"></button>
@@ -937,6 +1165,14 @@
             <div class="upgrade-header">
               <span class="upgrade-name">INGRESOS</span>
               <span class="upgrade-lvl" id="lvlIngresos">1</span>
+            </div>
+            <div class="upgrade-art">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M18 12 L30 12 L27 18 C36 22, 39 33, 35 39 C31 42, 17 42, 13 39 C9 33, 12 22, 21 18 Z" fill="#c9883a" stroke="#613711" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M19 18 L29 18" stroke="#e84935" stroke-width="3.2" stroke-linecap="round"/>
+                <circle cx="24" cy="30" r="7" fill="#ffd23f" stroke="#8f5b00" stroke-width="2"/>
+                <text x="24" y="34" text-anchor="middle" font-size="9" font-weight="900" fill="#7c4a00">★</text>
+              </svg>
             </div>
             <div class="upgrade-stat" id="statIngresos">×1.0</div>
             <div class="upgrade-pips" id="pipsIngresos"></div>
@@ -1030,6 +1266,25 @@
       </div>
     </div>
 
+    <!-- LIVE 3D SKINS DRAWER -->
+    <div class="skins-drawer-backdrop hidden" id="skinsModal">
+      <div class="skins-drawer">
+        <div class="skins-head">
+          <h2>🎨 SKINS EN 3D</h2>
+          <div class="currency-pill">
+            <span class="icon-gem"></span>
+            <span id="skinsGems">0</span>
+          </div>
+        </div>
+        <div class="skin-tabs">
+          <button class="action-btn blue skin-tab active" id="skinTabKoala">🐨 KOALA</button>
+          <button class="action-btn blue skin-tab" id="skinTabLeaf">🍃 HOJA</button>
+        </div>
+        <div class="skin-grid" id="skinGrid"></div>
+        <button class="action-btn green" id="skinsCloseBtn" style="width:100%;padding:9px;font-size:14px;">✓ LISTO</button>
+      </div>
+    </div>
+
     <!-- SUMMARY MODAL -->
     <div class="modal-backdrop hidden" id="summaryModal">
       <div class="modal-card">
@@ -1073,6 +1328,11 @@
           <span>Gráficos</span>
           <button class="action-btn blue toggle-btn" id="qualityToggleBtn">ALTO</button>
         </div>
+        <div class="settings-row">
+          <span>🧪 Modo Prueba (todo libre)</span>
+          <button class="action-btn purple toggle-btn" id="sandboxToggleBtn">NO</button>
+        </div>
+        <p class="settings-note">El Modo Prueba desbloquea los 3 mapas, mejoras y skins sin alterar tu guardado real.</p>
 
         <div class="modal-actions">
           <button class="action-btn green" id="resumeBtn">▶ CONTINUAR</button>

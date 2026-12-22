@@ -1,10 +1,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
+  MAPS,
+  KOALA_SKINS,
+  LEAF_SKINS,
   SEG_LEN,
-  METERS_PER_SEG,
   WORLD_PER_METER,
   NUM_SEGS,
-  GOAL_SEG,
   SPEED_TO_MPS,
   MAX_LVL,
   UPGRADE_COSTS,
@@ -18,22 +19,27 @@ import {
   formatNum,
   loadSave,
   persistSave,
+  getMapById,
+  isPrevMapDone,
   getActiveKoalaSkin,
   getActiveLeafSkin,
   getStats,
   getBiomePalette,
-  buildMap1Track,
+  buildTrack,
   SoundFX
 } from './game-data.js';
 import {
   AIR_Y_SCALE,
+  disposeObject3D,
   buildRiverSpine,
   sampleSpine,
   createWaterMesh,
   createTerrainMesh,
   createBoostMeshes,
+  createWhirlpoolMeshes,
   createSkyDome,
   createClouds,
+  WeatherSystem3D,
   ParticleSystem3D
 } from './world.js';
 import {
@@ -58,12 +64,22 @@ const el = {
   playingHud: document.getElementById('playingHud'),
   summaryModal: document.getElementById('summaryModal'),
   settingsModal: document.getElementById('settingsModal'),
+  skinsModal: document.getElementById('skinsModal'),
 
   hubCoins: document.getElementById('hubCoins'),
   hubGems: document.getElementById('hubGems'),
-  map1Check: document.getElementById('map1Check'),
+  hubTitleWrap: document.getElementById('hubTitleWrap'),
+  sandboxBadge: document.getElementById('sandboxBadge'),
+  mapPrevBtn: document.getElementById('mapPrevBtn'),
+  mapNextBtn: document.getElementById('mapNextBtn'),
+  mapBadge: document.getElementById('mapBadge'),
+  mapName: document.getElementById('mapName'),
+  mapCheck: document.getElementById('mapCheck'),
   hubRecord: document.getElementById('hubRecord'),
+  mapLockNote: document.getElementById('mapLockNote'),
   playBtn: document.getElementById('playBtn'),
+  trySandboxBtn: document.getElementById('trySandboxBtn'),
+  swipeHint: document.getElementById('swipeHint'),
 
   cardLiana: document.getElementById('cardLiana'),
   cardHoja: document.getElementById('cardHoja'),
@@ -80,6 +96,13 @@ const el = {
   buyLiana: document.getElementById('buyLiana'),
   buyHoja: document.getElementById('buyHoja'),
   buyIngresos: document.getElementById('buyIngresos'),
+
+  skinsBtn: document.getElementById('skinsBtn'),
+  skinsGems: document.getElementById('skinsGems'),
+  skinTabKoala: document.getElementById('skinTabKoala'),
+  skinTabLeaf: document.getElementById('skinTabLeaf'),
+  skinGrid: document.getElementById('skinGrid'),
+  skinsCloseBtn: document.getElementById('skinsCloseBtn'),
 
   launchCoins: document.getElementById('launchCoins'),
   launchPct: document.getElementById('launchPct'),
@@ -126,22 +149,37 @@ const el = {
   soundToggleBtn: document.getElementById('soundToggleBtn'),
   camToggleBtn: document.getElementById('camToggleBtn'),
   qualityToggleBtn: document.getElementById('qualityToggleBtn'),
+  sandboxToggleBtn: document.getElementById('sandboxToggleBtn'),
   resumeBtn: document.getElementById('resumeBtn'),
   restartRunBtn: document.getElementById('restartRunBtn'),
   pauseToHubBtn: document.getElementById('pauseToHubBtn')
 };
 
 // =========================================================================
-// GAME STATE
+// GAME STATE & SAVE (WITH OPTIONAL NON-DESTRUCTIVE SANDBOX MODE)
 // =========================================================================
 let save = loadSave();
+let realSaveBackup = null;
 const sfx = new SoundFX(() => save.sound);
-let track = buildMap1Track();
-let spine = buildRiverSpine(track);
+
+function curMap() {
+  return getMapById(save.selectedMap);
+}
+
+function saveProgress() {
+  if (state.sandboxMode) return; // Never overwrite real localStorage during sandbox preview!
+  persistSave(save);
+}
+
+let track = buildTrack(curMap());
+let spine = buildRiverSpine(track, curMap());
 
 const state = {
   mode: 'hub', // 'hub' | 'launch' | 'playing' | 'summary'
   paused: false,
+  skinsOpen: false,
+  skinTab: 'koala',
+  sandboxMode: false,
   time: 0,
   width: 390,
   height: 680,
@@ -166,6 +204,7 @@ const state = {
   comboTimer: 0,
   nearMissFlash: 0,
   magnetTimer: 0,
+  whirlpoolTimer: 0,
   hasShield: false,
   shake: 0,
   goalCelebrated: false,
@@ -207,7 +246,6 @@ const state = {
   keyLeft: false,
   keyRight: false,
 
-  // Banner
   bannerTimer: 0,
   splashAccum: 0
 };
@@ -257,56 +295,106 @@ sunLight.shadow.bias = -0.0012;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
-// Soft warm front-fill light (no shadow cost) so the koala's face pops in Hub view
 const fillLight = new THREE.DirectionalLight(0xfff2dc, 0.65);
 fillLight.position.set(-10, 14, -18);
 scene.add(fillLight);
 
-// Sky & clouds
+// Persistent Sky, Weather & Particle systems
 const sky = createSkyDome();
 scene.add(sky.mesh);
-const clouds = createClouds(spine);
-scene.add(clouds);
+const weather = new WeatherSystem3D(scene);
+const particles = new ParticleSystem3D(scene);
 
-// Continuous river valley world
-const water = createWaterMesh(spine);
-scene.add(water.mesh);
-
-const terrainMesh = createTerrainMesh(spine);
-scene.add(terrainMesh);
-
-const boosts = createBoostMeshes(track, spine);
-scene.add(boosts.group);
-
-const archesGroup = buildArches(track, spine);
-scene.add(archesGroup);
-
-const sceneryGroup = buildSceneryInstances(track, spine);
-scene.add(sceneryGroup);
-
-const dockSlingshot = createDockAndSlingshot(spine);
-scene.add(dockSlingshot.group);
-
-// Interactive river items (rebuilt on run reset)
-let riverItems = buildRiverItems(track, spine);
-scene.add(riverItems.group);
-
-// Player rig (rebuilt whenever leaf upgrade level changes)
+// Dynamic per-map world objects
+let worldGroup = null;
+let water = null;
+let boosts = null;
+let whirlpools = null;
+let clouds = null;
+let dockSlingshot = null;
+let riverItems = null;
 let playerRig = null;
+
+function rebuildDockAndSlingshot() {
+  if (dockSlingshot && worldGroup) {
+    worldGroup.remove(dockSlingshot.group);
+    disposeObject3D(dockSlingshot.group);
+  }
+  dockSlingshot = createDockAndSlingshot(spine, curMap(), save.levels.liana, save.levels.ingresos);
+  if (worldGroup) worldGroup.add(dockSlingshot.group);
+}
+
 function rebuildPlayerRig() {
   if (playerRig) {
     scene.remove(playerRig.root);
+    disposeObject3D(playerRig.root);
   }
   playerRig = createPlayerRig(getActiveKoalaSkin(save), getActiveLeafSkin(save), save.levels.hoja);
   scene.add(playerRig.root);
 }
+
+function snapAtmosphereToCurrent() {
+  const pal = getBiomePalette(curMap(), state.distMeters);
+  sky.material.uniforms.uTopColor.value.setRGB(pal.skyTop[0] / 255, pal.skyTop[1] / 255, pal.skyTop[2] / 255);
+  sky.material.uniforms.uBotColor.value.setRGB(pal.skyBot[0] / 255, pal.skyBot[1] / 255, pal.skyBot[2] / 255);
+  sky.material.uniforms.uAurora.value = pal.aurora || 0;
+  sky.material.uniforms.uNight.value = pal.ambientNight || 0;
+  fog.color.setRGB(pal.fog[0] / 255, pal.fog[1] / 255, pal.fog[2] / 255);
+  if (water) water.material.uniforms.uFogColor.value.copy(fog.color);
+  sunLight.color.setRGB(pal.sun[0] / 255, pal.sun[1] / 255, pal.sun[2] / 255);
+  sky.material.uniforms.uSunColor.value.copy(sunLight.color);
+  if (water) water.material.uniforms.uSunColor.value.copy(sunLight.color);
+}
+
+function rebuildMapWorld() {
+  const map = curMap();
+  if (worldGroup) {
+    scene.remove(worldGroup);
+    disposeObject3D(worldGroup);
+  }
+
+  track = buildTrack(map);
+  spine = buildRiverSpine(track, map);
+
+  worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  clouds = createClouds(spine);
+  worldGroup.add(clouds);
+
+  water = createWaterMesh(spine);
+  worldGroup.add(water.mesh);
+
+  const terrainMesh = createTerrainMesh(spine);
+  worldGroup.add(terrainMesh);
+
+  boosts = createBoostMeshes(track, spine);
+  worldGroup.add(boosts.group);
+
+  whirlpools = createWhirlpoolMeshes(track, spine);
+  worldGroup.add(whirlpools.group);
+
+  const archesGroup = buildArches(track, spine, map);
+  worldGroup.add(archesGroup);
+
+  const sceneryGroup = buildSceneryInstances(track, spine, map);
+  worldGroup.add(sceneryGroup);
+
+  dockSlingshot = createDockAndSlingshot(spine, map, save.levels.liana, save.levels.ingresos);
+  worldGroup.add(dockSlingshot.group);
+
+  riverItems = buildRiverItems(track, spine);
+  worldGroup.add(riverItems.group);
+
+  weather.setMode(map.weather);
+  snapAtmosphereToCurrent();
+}
+
+rebuildMapWorld();
 rebuildPlayerRig();
 
-// 3D particle system
-const particles = new ParticleSystem3D(scene);
-
 // =========================================================================
-// FLOATING TEXT POPUPS (PROJECTED OVER 3D SCENE)
+// FLOATING TEXT POPUPS
 // =========================================================================
 function spawnFloatingText(text, color = '#ffe66d') {
   if (!floatingLayer) return;
@@ -315,13 +403,43 @@ function spawnFloatingText(text, color = '#ffe66d') {
   node.textContent = text;
   node.style.color = color;
   floatingLayer.appendChild(node);
-  setTimeout(() => {
-    node.remove();
-  }, 950);
+  setTimeout(() => node.remove(), 950);
 }
 
 // =========================================================================
-// UI SYNC & UPGRADES
+// SANDBOX / TEST MODE (NON-DESTRUCTIVE PREVIEW OF ALL MAPS, UPGRADES & SKINS)
+// =========================================================================
+function enableSandboxMode(enable) {
+  if (enable === state.sandboxMode) return;
+  if (enable) {
+    realSaveBackup = JSON.parse(JSON.stringify(save));
+    state.sandboxMode = true;
+    save.coins = 99999;
+    save.gems = 999;
+    for (const m of MAPS) {
+      save.maps[m.id].unlocked = true;
+    }
+    save.ownedKoala = KOALA_SKINS.map((k) => k.id);
+    save.ownedLeaf = LEAF_SKINS.map((l) => l.id);
+    spawnFloatingText('🧪 MODO PRUEBA ACTIVO', '#d6b4ff');
+  } else {
+    const keepMap = save.selectedMap;
+    state.sandboxMode = false;
+    if (realSaveBackup) {
+      save = realSaveBackup;
+      realSaveBackup = null;
+      if (MAPS.some((m) => m.id === keepMap)) save.selectedMap = keepMap;
+    }
+    rebuildPlayerRig();
+    rebuildDockAndSlingshot();
+    spawnFloatingText('Guardado real restaurado', '#9ef4ff');
+  }
+  syncHubUI();
+  if (state.skinsOpen) renderSkinsModal();
+}
+
+// =========================================================================
+// UI SYNC, MAPS, UPGRADES & LIVE 3D SKINS SHOP
 // =========================================================================
 function canAffordAnyUpgrade() {
   return ['liana', 'hoja', 'ingresos'].some((key) => {
@@ -358,14 +476,83 @@ function renderUpgradeCard(key, lvlEl, statEl, pipsEl, btnEl, cardEl, label) {
   }
 }
 
+function selectMapDelta(delta) {
+  const idx = MAPS.indexOf(curMap());
+  const next = (idx + delta + MAPS.length) % MAPS.length;
+  save.selectedMap = MAPS[next].id;
+  saveProgress();
+  state.posZ = 0;
+  state.distMeters = 0;
+  rebuildMapWorld();
+  syncHubUI();
+}
+
+function unlockSelectedMap() {
+  const map = curMap();
+  const mp = save.maps[map.id];
+  if (mp.unlocked) return true;
+  if (isPrevMapDone(save, map)) {
+    mp.unlocked = true;
+    saveProgress();
+    sfx.upgrade();
+    syncHubUI();
+    return true;
+  }
+  if (save.gems >= map.unlockCost) {
+    save.gems -= map.unlockCost;
+    mp.unlocked = true;
+    saveProgress();
+    sfx.upgrade();
+    syncHubUI();
+    return true;
+  }
+  return false;
+}
+
 function syncHubUI() {
   const st = getStats(save);
-  const mp = save.maps.arroyo;
+  const map = curMap();
+  const mp = save.maps[map.id];
+  const idx = MAPS.indexOf(map);
+
   el.hubCoins.textContent = formatNum(save.coins);
   el.hubGems.textContent = formatNum(save.gems);
   el.launchCoins.textContent = formatNum(save.coins);
-  el.map1Check.classList.toggle('hidden', !mp.done);
+  el.sandboxBadge.classList.toggle('hidden', !state.sandboxMode);
+
+  el.mapName.textContent = `MAPA ${map.num} · ${map.shortName}`;
+  el.mapBadge.classList.toggle('locked', !mp.unlocked);
+  el.mapCheck.classList.toggle('hidden', !mp.done);
   el.hubRecord.textContent = `Récord: ${mp.best} m · Meta: 1500 m`;
+
+  if (mp.unlocked) {
+    el.mapLockNote.classList.add('hidden');
+    el.trySandboxBtn.classList.add('hidden');
+    el.swipeHint.classList.remove('hidden');
+    el.playBtn.textContent = '▶ JUGAR EN 3D';
+    el.playBtn.classList.remove('locked', 'amber');
+    el.playBtn.classList.add('green');
+    el.playBtn.disabled = false;
+  } else {
+    const prev = MAPS[idx - 1];
+    el.swipeHint.classList.add('hidden');
+    if (isPrevMapDone(save, map)) {
+      el.mapLockNote.textContent = `¡Desbloqueado por completar Mapa ${prev.num}!`;
+      el.playBtn.textContent = '🔓 DESBLOQUEAR GRATIS';
+      el.playBtn.classList.remove('green');
+      el.playBtn.classList.add('amber', 'locked');
+      el.playBtn.disabled = false;
+      el.trySandboxBtn.classList.add('hidden');
+    } else {
+      el.mapLockNote.textContent = `Completa Mapa ${prev.num} o usa ${map.unlockCost} 💎`;
+      el.playBtn.textContent = `🔓 ${map.unlockCost} 💎`;
+      el.playBtn.classList.remove('green');
+      el.playBtn.classList.add('amber', 'locked');
+      el.playBtn.disabled = save.gems < map.unlockCost;
+      el.trySandboxBtn.classList.remove('hidden');
+    }
+    el.mapLockNote.classList.remove('hidden');
+  }
 
   renderUpgradeCard('liana', el.lvlLiana, el.statLiana, el.pipsLiana, el.buyLiana, el.cardLiana, `${Math.round(st.launchMaxSpeed)} km/h`);
   renderUpgradeCard('hoja', el.lvlHoja, el.statHoja, el.pipsHoja, el.buyHoja, el.cardHoja, `Máx ${Math.round(st.sledMaxSpeed)}`);
@@ -377,6 +564,10 @@ function syncHubUI() {
 
   el.camToggleBtn.textContent = state.camMode === 'dynamic' ? 'DINÁMICA' : 'CERCANA';
   el.qualityToggleBtn.textContent = state.highQuality ? 'ALTO' : 'LIGERO';
+
+  el.sandboxToggleBtn.textContent = state.sandboxMode ? 'ACTIVO' : 'NO';
+  el.sandboxToggleBtn.classList.toggle('green', state.sandboxMode);
+  el.sandboxToggleBtn.classList.toggle('purple', !state.sandboxMode);
 }
 
 function buyUpgrade(key) {
@@ -387,26 +578,157 @@ function buyUpgrade(key) {
   if (save.coins < cost) return;
   save.coins -= cost;
   save.levels[key] = lv + 1;
-  persistSave(save);
+  saveProgress();
   sfx.upgrade();
+
   if (key === 'hoja') {
     rebuildPlayerRig();
+    particles.spawnSparkle(playerRig.root.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x56f7ff, 22);
+    if (save.levels.hoja === 4) spawnFloatingText('✨ ¡RIELES DE ORO!', '#ffe066');
+    else if (save.levels.hoja === 6) spawnFloatingText('✨ ¡ALAS ESTABILIZADORAS!', '#ffe066');
+    else if (save.levels.hoja === 8) spawnFloatingText('👑 ¡HOJA MÁXIMA!', '#62f8ff');
+  } else if (key === 'liana') {
+    rebuildDockAndSlingshot();
+    particles.spawnSparkle(playerRig.root.position.clone().add(new THREE.Vector3(0, 1.3, 0)), 0x6bff88, 20);
+    if (save.levels.liana === 4) spawnFloatingText('🌿 ¡LIANA REFORZADA!', '#7cff88');
+    else if (save.levels.liana === 6) spawnFloatingText('💎 ¡LIANA ENCANTADA!', '#62f8ff');
+  } else if (key === 'ingresos') {
+    rebuildDockAndSlingshot();
+    const n0 = sampleSpine(spine, 0);
+    const chestPos = n0.pos.clone().addScaledVector(n0.right, -n0.halfW * 0.72).add(new THREE.Vector3(0, 1.1, 0));
+    particles.spawnSparkle(chestPos, 0xffd23f, 22);
+    if (save.levels.ingresos === 3) spawnFloatingText('🪙 ¡COFRE EN EL MUELLE!', '#ffe066');
+    else if (save.levels.ingresos === 6) spawnFloatingText('👑 ¡TESORO REAL!', '#ffe066');
   }
+
   syncHubUI();
-  particles.spawnSparkle(playerRig.root.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xffe359, 22);
+}
+
+// =========================================================================
+// LIVE 3D SKINS DRAWER
+// =========================================================================
+const HAT_EMOJI = {
+  leaf: '🌱',
+  explorer: '🤠',
+  flower: '🌸',
+  shades: '🕶️',
+  beanie: '🧶',
+  crown: '👑'
+};
+
+const LEAF_EMOJI = {
+  classic: '🍃',
+  autumn: '🍁',
+  sakura: '🌸',
+  ice: '❄️',
+  night: '✨',
+  gold: '👑'
+};
+
+function openSkinsModal() {
+  sfx.unlock();
+  state.skinsOpen = true;
+  clearInputs();
+  if (el.hubTitleWrap) el.hubTitleWrap.classList.add('hidden');
+  el.skinsModal.classList.remove('hidden');
+  renderSkinsModal();
+}
+
+function closeSkinsModal() {
+  sfx.unlock();
+  state.skinsOpen = false;
+  if (el.hubTitleWrap) el.hubTitleWrap.classList.remove('hidden');
+  el.skinsModal.classList.add('hidden');
+  syncHubUI();
+}
+
+function renderSkinsModal() {
+  el.skinsGems.textContent = formatNum(save.gems);
+  el.skinTabKoala.classList.toggle('active', state.skinTab === 'koala');
+  el.skinTabLeaf.classList.toggle('active', state.skinTab === 'leaf');
+  el.skinGrid.innerHTML = '';
+
+  const isKoala = state.skinTab === 'koala';
+  const list = isKoala ? KOALA_SKINS : LEAF_SKINS;
+  const owned = isKoala ? save.ownedKoala : save.ownedLeaf;
+  const equippedId = isKoala ? save.koalaSkin : save.leafSkin;
+
+  for (const skin of list) {
+    const isOwned = owned.includes(skin.id);
+    const isEq = equippedId === skin.id;
+    const card = document.createElement('div');
+    card.className = 'skin-item' + (isEq ? ' equipped' : (!isOwned ? ' locked' : ''));
+
+    const swatch = document.createElement('div');
+    swatch.className = 'skin-swatch';
+    if (isKoala) {
+      swatch.style.background = `radial-gradient(circle at 35% 30%, ${skin.belly}, ${skin.head} 52%, ${skin.scarf} 100%)`;
+      swatch.textContent = HAT_EMOJI[skin.hat] || '🐨';
+    } else {
+      const top = skin.classic ? '#5df090' : skin.top;
+      const bot = skin.classic ? '#167a34' : skin.bot;
+      swatch.style.background = `linear-gradient(135deg, ${top} 0%, ${bot} 100%)`;
+      swatch.textContent = LEAF_EMOJI[skin.id] || '🍃';
+    }
+    card.appendChild(swatch);
+
+    const nm = document.createElement('div');
+    nm.className = 'skin-name';
+    nm.textContent = skin.name;
+    card.appendChild(nm);
+
+    const btn = document.createElement('button');
+    btn.className = 'action-btn skin-btn ' + (isEq ? 'green' : (isOwned ? 'blue' : 'amber'));
+    if (isEq) {
+      btn.textContent = '✓ EN USO';
+      btn.disabled = true;
+    } else if (isOwned) {
+      btn.textContent = 'EQUIPAR';
+    } else {
+      btn.textContent = `${skin.cost} 💎`;
+      btn.disabled = save.gems < skin.cost;
+    }
+
+    btn.addEventListener('click', () => {
+      sfx.unlock();
+      if (isOwned) {
+        if (isKoala) save.koalaSkin = skin.id;
+        else save.leafSkin = skin.id;
+        saveProgress();
+        sfx.upgrade();
+        rebuildPlayerRig();
+        particles.spawnSparkle(playerRig.root.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xffe066, 18);
+        renderSkinsModal();
+      } else if (save.gems >= skin.cost) {
+        save.gems -= skin.cost;
+        owned.push(skin.id);
+        if (isKoala) save.koalaSkin = skin.id;
+        else save.leafSkin = skin.id;
+        saveProgress();
+        sfx.upgrade();
+        rebuildPlayerRig();
+        particles.spawnSparkle(playerRig.root.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0x62f8ff, 24);
+        renderSkinsModal();
+      }
+    });
+
+    card.appendChild(btn);
+    el.skinGrid.appendChild(card);
+  }
 }
 
 // =========================================================================
 // MISSIONS
 // =========================================================================
 function rollRunMissions() {
+  const mapIdx = MAPS.indexOf(curMap());
   const pool = [...MISSION_DEFS];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   state.runMissions = pool.slice(0, 3).map((def) => {
-    const tIdx = Math.random() < 0.35 ? 1 : 0;
+    const tIdx = Math.min(def.targets.length - 1, mapIdx + (Math.random() < 0.35 ? 1 : 0));
     const target = def.targets[tIdx];
     return { id: def.id, icon: def.icon, short: def.short, unit: def.unit || '', text: def.text(target), target, progress: 0, done: false };
   });
@@ -507,11 +829,14 @@ function clearInputs() {
 }
 
 function resetRunState() {
-  // Rebuild track items fresh so collected/hit flags reset cleanly
-  track = buildMap1Track();
-  scene.remove(riverItems.group);
+  const map = curMap();
+  track = buildTrack(map);
+  if (riverItems && worldGroup) {
+    worldGroup.remove(riverItems.group);
+    disposeObject3D(riverItems.group);
+  }
   riverItems = buildRiverItems(track, spine);
-  scene.add(riverItems.group);
+  if (worldGroup) worldGroup.add(riverItems.group);
 
   state.posZ = 0;
   state.playerX = 0;
@@ -530,6 +855,7 @@ function resetRunState() {
   state.comboTimer = 0;
   state.nearMissFlash = 0;
   state.magnetTimer = 0;
+  state.whirlpoolTimer = 0;
   state.hasShield = false;
   state.shake = 0;
   state.goalCelebrated = false;
@@ -569,9 +895,12 @@ function resetRunState() {
 function setMode(next) {
   state.mode = next;
   state.paused = false;
+  state.skinsOpen = false;
   clearInputs();
   el.settingsModal.classList.add('hidden');
   el.summaryModal.classList.add('hidden');
+  el.skinsModal.classList.add('hidden');
+  if (el.hubTitleWrap) el.hubTitleWrap.classList.remove('hidden');
 
   el.hubHud.classList.toggle('hidden', next !== 'hub');
   el.launchHud.classList.toggle('hidden', next !== 'launch');
@@ -584,6 +913,7 @@ function setMode(next) {
     state.distMeters = 0;
     state.hasShield = false;
     state.magnetTimer = 0;
+    state.whirlpoolTimer = 0;
     syncHubUI();
   } else if (next === 'launch') {
     resetRunState();
@@ -629,7 +959,8 @@ function fireLaunch() {
 }
 
 function finishRun() {
-  const mp = save.maps.arroyo;
+  const map = curMap();
+  const mp = save.maps[map.id];
   const dist = state.goalCelebrated ? 1500 : Math.floor(state.distMeters);
   const isNewRecord = dist > mp.best;
   const reachedGoal = state.goalCelebrated || dist >= 1500;
@@ -644,16 +975,16 @@ function finishRun() {
   save.gems += totalGems;
   if (isNewRecord) mp.best = dist;
   if (reachedGoal) mp.done = true;
-  save.bestDist = mp.best;
-  save.map1Completed = mp.done;
-  persistSave(save);
+  save.bestDist = save.maps.arroyo.best;
+  save.map1Completed = save.maps.arroyo.done;
+  saveProgress();
 
   state.mode = 'summary';
   clearInputs();
   el.playingHud.classList.add('hidden');
   el.summaryModal.classList.remove('hidden');
 
-  el.summaryTitle.textContent = reachedGoal ? '¡MAPA 1 COMPLETADO!' : '¡GRAN DESCENSO!';
+  el.summaryTitle.textContent = reachedGoal ? `¡MAPA ${map.num} COMPLETADO!` : '¡GRAN DESCENSO!';
   el.summaryTitle.classList.toggle('win', reachedGoal);
   el.newRecordPill.classList.toggle('hidden', !isNewRecord);
   el.sumDist.textContent = `${dist} m`;
@@ -706,7 +1037,7 @@ function updatePlayingHUD() {
   el.distanceReadout.textContent = `${dist} m`;
   el.runCoins.textContent = String(state.runCoins + state.runAirBonus);
   el.runGems.textContent = String(state.runGems);
-  el.biomePill.textContent = getBiomePalette(dist).name;
+  el.biomePill.textContent = getBiomePalette(curMap(), dist).name;
 
   const prog = clamp((dist / 1500) * 100, 0, 100);
   el.progressFill.style.height = `${prog}%`;
@@ -729,7 +1060,7 @@ function updatePlayingHUD() {
 }
 
 // =========================================================================
-// INPUT HANDLING (MULTI-POINTER SAFE TOUCH + MOUSE + KEYBOARD)
+// INPUT HANDLING
 // =========================================================================
 function updateSteerClasses() {
   el.steerLeftBtn.classList.toggle('active', state.leftPointers.size > 0 || state.keyLeft);
@@ -761,7 +1092,7 @@ bindSteerButton(el.steerLeftBtn, state.leftPointers);
 bindSteerButton(el.steerRightBtn, state.rightPointers);
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (state.paused) return;
+  if (state.paused || state.skinsOpen) return;
   sfx.unlock();
   if (state.mode === 'hub') {
     state.hubSwipePointerId = e.pointerId;
@@ -779,11 +1110,11 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (state.paused) return;
+  if (state.paused || state.skinsOpen) return;
   if (state.mode === 'hub' && state.hubSwipePointerId === e.pointerId) {
     if (state.hubSwipeStartY - e.clientY > 48) {
       state.hubSwipePointerId = null;
-      setMode('launch');
+      if (save.maps[curMap().id].unlocked) setMode('launch');
     }
   } else if (state.mode === 'launch' && state.isPulling && state.pullPointerId === e.pointerId) {
     const maxDrag = Math.min(180, Math.max(105, state.height * 0.27));
@@ -818,6 +1149,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
   }
   sfx.unlock();
+  if (state.skinsOpen) {
+    if (e.key === 'Escape') closeSkinsModal();
+    return;
+  }
   if (state.paused) {
     if (e.key === 'Escape') closeSettings();
     return;
@@ -838,7 +1173,7 @@ window.addEventListener('keydown', (e) => {
     state.launchKeyDown = true;
   }
   if (state.mode === 'hub' && (e.key === 'Enter' || e.key === 'ArrowUp' || e.key === ' ')) {
-    setMode('launch');
+    if (save.maps[curMap().id].unlocked) setMode('launch');
   }
 });
 
@@ -863,7 +1198,27 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // UI Buttons
-el.playBtn.addEventListener('click', () => { sfx.unlock(); setMode('launch'); });
+el.playBtn.addEventListener('click', () => {
+  sfx.unlock();
+  if (!save.maps[curMap().id].unlocked) {
+    unlockSelectedMap();
+    return;
+  }
+  setMode('launch');
+});
+el.trySandboxBtn.addEventListener('click', () => {
+  sfx.unlock();
+  enableSandboxMode(true);
+});
+el.sandboxBadge.addEventListener('click', openSettings);
+el.mapPrevBtn.addEventListener('click', () => { sfx.unlock(); selectMapDelta(-1); });
+el.mapNextBtn.addEventListener('click', () => { sfx.unlock(); selectMapDelta(1); });
+
+el.skinsBtn.addEventListener('click', openSkinsModal);
+el.skinsCloseBtn.addEventListener('click', closeSkinsModal);
+el.skinTabKoala.addEventListener('click', () => { sfx.unlock(); state.skinTab = 'koala'; renderSkinsModal(); });
+el.skinTabLeaf.addEventListener('click', () => { sfx.unlock(); state.skinTab = 'leaf'; renderSkinsModal(); });
+
 el.backToHubBtn.addEventListener('click', () => { sfx.unlock(); setMode('hub'); });
 el.buyLiana.addEventListener('click', () => buyUpgrade('liana'));
 el.buyHoja.addEventListener('click', () => buyUpgrade('hoja'));
@@ -879,7 +1234,7 @@ el.pauseToHubBtn.addEventListener('click', () => { sfx.unlock(); setMode('hub');
 
 el.soundToggleBtn.addEventListener('click', () => {
   save.sound = !save.sound;
-  persistSave(save);
+  saveProgress();
   if (save.sound) sfx.unlock();
   syncHubUI();
 });
@@ -897,6 +1252,11 @@ el.qualityToggleBtn.addEventListener('click', () => {
   sunLight.castShadow = state.highQuality;
   resize();
   syncHubUI();
+});
+
+el.sandboxToggleBtn.addEventListener('click', () => {
+  sfx.unlock();
+  enableSandboxMode(!state.sandboxMode);
 });
 
 // =========================================================================
@@ -919,7 +1279,7 @@ if (typeof ResizeObserver !== 'undefined' && gameRoot) {
 resize();
 
 // =========================================================================
-// GAMEPLAY PHYSICS UPDATE (MATCHES 2D KOALA RÍO EXACTLY)
+// GAMEPLAY PHYSICS UPDATE (ALL 3 MAPS, CROCODILES, WHIRLPOOLS, COMBOS)
 // =========================================================================
 function updateGame(dt) {
   state.time += dt;
@@ -946,7 +1306,6 @@ function updateGame(dt) {
 
   if (state.mode !== 'playing') return;
 
-  // Celebratory braking & coast into finish lagoon after crossing 1500m
   if (state.goalFinishing) {
     state.finishTimer += dt;
     state.playerX = lerp(state.playerX, 0, Math.min(1, dt * 4));
@@ -979,6 +1338,7 @@ function updateGame(dt) {
   state.doubleBoostTimer = Math.max(0, state.doubleBoostTimer - dt);
   state.nearMissFlash = Math.max(0, state.nearMissFlash - dt);
   state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+  state.whirlpoolTimer = Math.max(0, state.whirlpoolTimer - dt);
   if (state.missionHitCount === 0) state.missionNoHitDist = Math.max(state.missionNoHitDist, state.distMeters);
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;
@@ -994,7 +1354,6 @@ function updateGame(dt) {
   const seg = track[segIdx];
   const nextSeg = track[Math.min(NUM_SEGS - 1, segIdx + 1)];
 
-  // Steering input
   const moveL = state.leftPointers.size > 0 || state.keyLeft ? 1 : 0;
   const moveR = state.rightPointers.size > 0 || state.keyRight ? 1 : 0;
   const inputX = moveR - moveL;
@@ -1005,7 +1364,6 @@ function updateGame(dt) {
   const curvePull = seg.curve * (state.speed / 120) * (state.airY > 4 ? 0.14 : 0.24);
   state.playerX += (state.steerVel - curvePull) * dt;
 
-  // Soft bank friction
   if (Math.abs(state.playerX) > 0.94) {
     state.playerX = clamp(state.playerX, -1.04, 1.04);
     if (Math.abs(state.playerX) > 0.99 && state.airY <= 4) {
@@ -1013,7 +1371,6 @@ function updateGame(dt) {
     }
   }
 
-  // Slope gravity assist
   const slope = (nextSeg.y - seg.y) / SEG_LEN;
   const slopeAssist = clamp(-slope * 0.42, -0.35, 1.05);
 
@@ -1039,7 +1396,6 @@ function updateGame(dt) {
   state.posZ += dz;
   state.distMeters = state.posZ / WORLD_PER_METER;
 
-  // Continuous water wake splash
   if (state.airY <= 4 && state.speed > 14) {
     state.splashAccum += dt * (state.speed > 80 ? 22 : 12);
     if (state.splashAccum >= 1) {
@@ -1050,7 +1406,6 @@ function updateGame(dt) {
     }
   }
 
-  // Jump / air physics
   if (state.airY > 0 || state.airVy > 0) {
     state.airY += state.airVy * dt;
     state.airVy -= 560 * dt;
@@ -1075,7 +1430,6 @@ function updateGame(dt) {
     }
   }
 
-  // Collisions & Magnet pull
   const playerSegIdx = clampInt(Math.floor((state.posZ + 40) / SEG_LEN), 0, NUM_SEGS - 1);
 
   if (state.magnetTimer > 0) {
@@ -1099,6 +1453,19 @@ function updateGame(dt) {
 
   for (let i = checkFrom; i <= checkTo; i++) {
     const s = track[i];
+
+    // Map 3 Whirlpool hazard slows and gently pulls toward center
+    if (i >= playerSegIdx && s.hazards && state.airY <= 10) {
+      for (const hz of s.hazards) {
+        if (Math.abs(state.playerX - hz.x) < hz.w * 0.72) {
+          if (state.whirlpoolTimer <= 0.05) showBanner('¡REMOLINO!', 0.7);
+          state.whirlpoolTimer = 0.25;
+          state.speed = Math.max(12, state.speed - 38 * dt);
+          state.playerX = lerp(state.playerX, hz.x, Math.min(1, dt * 1.6));
+        }
+      }
+    }
+
     if (i >= playerSegIdx && s.boosts && state.airY <= 12) {
       for (const b of s.boosts) {
         if (Math.abs(state.playerX - b.x) < b.w * 0.72) {
@@ -1127,6 +1494,9 @@ function updateGame(dt) {
     }
 
     for (const it of s.items) {
+      if (it.type === 'croc' && it.baseX !== undefined) {
+        it.x = it.baseX + Math.sin(state.time * 1.8 + it.phase) * it.swayAmp;
+      }
       if (it.collected || it.hit || it.used) continue;
       if (i < playerSegIdx && isObstacle(it.type) && !it.dodged) {
         it.dodged = true;
@@ -1237,9 +1607,9 @@ function updateGame(dt) {
     state.distMeters = 1500;
     state.runCoins += 150;
     state.runGems += 3;
-    save.maps.arroyo.done = true;
-    save.map1Completed = true;
-    persistSave(save);
+    save.maps[curMap().id].done = true;
+    save.map1Completed = save.maps.arroyo.done;
+    saveProgress();
     sfx.goal();
     particles.spawnConfetti(playerRig.root.position, 90);
     showBanner('¡META 1500m! +150 🪙 +3 💎', 2.4);
@@ -1266,7 +1636,7 @@ function updateGame(dt) {
 }
 
 // =========================================================================
-// 3D SCENE SYNCHRONIZATION & CAMERA CHOREOGRAPHY
+// 3D VISUAL SYNC, BIOME ATMOSPHERE & CAMERA CHOREOGRAPHY
 // =========================================================================
 const camPosSmooth = new THREE.Vector3(2.8, 3.0, 5.2);
 const camLookSmooth = new THREE.Vector3(0, 1.3, 0);
@@ -1275,43 +1645,51 @@ const tmpLook = new THREE.Vector3();
 const tmpColorA = new THREE.Color();
 const tmpColorB = new THREE.Color();
 const tmpColorC = new THREE.Color();
+const tmpSunColor = new THREE.Color();
 let camInitialized = false;
 
 function updateVisuals(dt) {
   const t = state.time;
+  const map = curMap();
 
-  // Update water & boost shaders
-  water.material.uniforms.uTime.value = t;
-  for (const m of boosts.materials) {
-    m.uniforms.uTime.value = t;
+  sky.material.uniforms.uTime.value = t;
+  if (water) water.material.uniforms.uTime.value = t;
+  if (boosts) {
+    for (const m of boosts.materials) m.uniforms.uTime.value = t;
   }
+  if (whirlpools) whirlpools.material.uniforms.uTime.value = t;
 
-  // Smooth biome sky, fog & sunlight transition
-  const pal = getBiomePalette(state.distMeters);
+  // Smooth biome sky, aurora, fog & sunlight transition
+  const pal = getBiomePalette(map, state.distMeters);
   tmpColorA.setRGB(pal.skyTop[0] / 255, pal.skyTop[1] / 255, pal.skyTop[2] / 255);
   tmpColorB.setRGB(pal.skyBot[0] / 255, pal.skyBot[1] / 255, pal.skyBot[2] / 255);
   tmpColorC.setRGB(pal.fog[0] / 255, pal.fog[1] / 255, pal.fog[2] / 255);
+  tmpSunColor.setRGB(pal.sun[0] / 255, pal.sun[1] / 255, pal.sun[2] / 255);
 
-  sky.material.uniforms.uTopColor.value.lerp(tmpColorA, Math.min(1, dt * 4));
-  sky.material.uniforms.uBotColor.value.lerp(tmpColorB, Math.min(1, dt * 4));
-  fog.color.lerp(tmpColorC, Math.min(1, dt * 4));
-  water.material.uniforms.uFogColor.value.copy(fog.color);
+  const lerpRate = Math.min(1, dt * 4);
+  sky.material.uniforms.uTopColor.value.lerp(tmpColorA, lerpRate);
+  sky.material.uniforms.uBotColor.value.lerp(tmpColorB, lerpRate);
+  sky.material.uniforms.uAurora.value = lerp(sky.material.uniforms.uAurora.value, pal.aurora || 0, lerpRate);
+  sky.material.uniforms.uNight.value = lerp(sky.material.uniforms.uNight.value, pal.ambientNight || 0, lerpRate);
+  fog.color.lerp(tmpColorC, lerpRate);
+  if (water) water.material.uniforms.uFogColor.value.copy(fog.color);
 
-  const sunC = new THREE.Color(pal.sun[0] / 255, pal.sun[1] / 255, pal.sun[2] / 255);
-  sunLight.color.lerp(sunC, Math.min(1, dt * 4));
+  sunLight.color.lerp(tmpSunColor, lerpRate);
+  sunLight.intensity = lerp(sunLight.intensity, 1.48 - (pal.ambientNight || 0) * 0.42, lerpRate);
+  hemiLight.intensity = lerp(hemiLight.intensity, 1.2 - (pal.ambientNight || 0) * 0.25, lerpRate);
   sky.material.uniforms.uSunColor.value.copy(sunLight.color);
-  water.material.uniforms.uSunColor.value.copy(sunLight.color);
+  if (water) water.material.uniforms.uSunColor.value.copy(sunLight.color);
 
-  // Lower sun subtly toward golden sunset at finish lagoon
   const sunsetFactor = clamp((state.distMeters - 1350) / 180, 0, 1);
   sky.material.uniforms.uSunDir.value.set(0.28, lerp(0.42, 0.16, sunsetFactor), -0.86).normalize();
 
-  // Gentle cloud drift
-  for (const cl of clouds.children) {
-    cl.position.x = cl.userData.baseX + Math.sin(t * 0.18 * cl.userData.drift + cl.userData.phase) * 3.5;
+  if (clouds) {
+    for (const cl of clouds.children) {
+      cl.position.x = cl.userData.baseX + Math.sin(t * 0.18 * cl.userData.drift + cl.userData.phase) * 3.5;
+    }
   }
 
-  // Compute player world position on 3D spline
+  // Player world position on 3D spline
   const pullBackSegs = state.mode === 'launch' ? -state.pullPower * 1.15 : 0;
   const segFloat = (state.mode === 'hub' ? 0 : state.posZ / SEG_LEN) + pullBackSegs;
   const sp = sampleSpine(spine, segFloat);
@@ -1324,7 +1702,6 @@ function updateVisuals(dt) {
   playerRig.root.position.set(worldX, waterY, worldZ);
   playerRig.root.rotation.set(0, -sp.yaw, 0);
 
-  // Actor vertical jump + squash + dynamic tilt/banking
   const airMeters = state.airY * AIR_Y_SCALE;
   playerRig.actorGroup.position.y = airMeters + bob;
 
@@ -1332,19 +1709,15 @@ function updateVisuals(dt) {
   const sqXZ = 1 + (1 - sq) * 0.35;
   playerRig.actorGroup.scale.set(sqXZ, sq, sqXZ);
 
-  // Pitch sled with river slope + ramp air pitch + launch tension crouch
   const airPitch = state.airY > 2 ? clamp(state.airVy * 0.0011, -0.32, 0.42) : sp.pitch * 0.85;
   const pullTilt = state.mode === 'launch' ? state.pullPower * 0.24 : 0;
   const steerRoll = state.mode === 'playing' ? clamp(-state.steerVel * 0.14, -0.42, 0.42) : 0;
-  const steerYaw = state.mode === 'playing' ? clamp(-state.steerVel * 0.09, -0.26, 0.26) : 0;
+  const whirlSpin = state.whirlpoolTimer > 0 ? Math.sin(t * 22) * 0.35 : 0;
+  const steerYaw = (state.mode === 'playing' ? clamp(-state.steerVel * 0.09, -0.26, 0.26) : 0) + whirlSpin;
 
-  playerRig.actorGroup.rotation.set(
-    airPitch - pullTilt,
-    steerYaw,
-    steerRoll
-  );
+  playerRig.actorGroup.rotation.set(airPitch - pullTilt, steerYaw, steerRoll);
 
-  // Expressive Koala animations!
+  // Expressive Koala animations
   const speedNorm = clamp(state.speed / 120, 0, 1.25);
   if (state.mode === 'hub') {
     playerRig.headGroup.rotation.y = Math.sin(t * 1.35) * 0.22;
@@ -1364,17 +1737,14 @@ function updateVisuals(dt) {
     playerRig.koalaGroup.rotation.x = -speedNorm * 0.14;
   }
 
-  // Arms raise excitedly when airborne!
   const armJump = state.airY > 10 ? -0.95 : 0.78;
   playerRig.arms[0].rotation.x = lerp(playerRig.arms[0].rotation.x, armJump, Math.min(1, dt * 10));
   playerRig.arms[1].rotation.x = lerp(playerRig.arms[1].rotation.x, armJump, Math.min(1, dt * 10));
 
-  // Ear flutter in the wind
   const earBounce = Math.sin(t * (6 + speedNorm * 16)) * (0.04 + speedNorm * 0.09);
   playerRig.ears[0].rotation.z = earBounce;
   playerRig.ears[1].rotation.z = -earBounce;
 
-  // Flowing scarf tail waves faster at high speed & whips opposite to turns
   for (let i = 0; i < playerRig.scarfSegments.length; i++) {
     const seg = playerRig.scarfSegments[i];
     const waveFreq = 5 + speedNorm * 14;
@@ -1383,15 +1753,12 @@ function updateVisuals(dt) {
     seg.rotation.x = -0.06 + Math.cos(t * (waveFreq * 0.8) - i) * (0.06 + speedNorm * 0.09);
   }
 
-  // Invulnerability blink after hit
   playerRig.koalaGroup.visible = state.invuln <= 0 || Math.floor(t * 18) % 2 === 0;
 
-  // Contact shadow shrinks as koala jumps higher
   const shadowScale = clamp(1 - airMeters * 0.11, 0.35, 1.0);
   playerRig.shadowBlob.scale.set(shadowScale, shadowScale, 1);
   playerRig.shadowBlob.material.opacity = clamp(0.36 * shadowScale, 0.1, 0.36);
 
-  // V-wake visibility on water
   const showWake = state.mode === 'playing' && state.airY <= 4 && state.speed > 10;
   playerRig.wakeLeft.visible = showWake;
   playerRig.wakeRight.visible = showWake;
@@ -1402,7 +1769,6 @@ function updateVisuals(dt) {
     playerRig.wakeLeft.material.opacity = 0.35 + Math.sin(t * 16) * 0.12;
   }
 
-  // Active shield bubble & magnet ring
   playerRig.shieldBubble.visible = state.hasShield;
   if (state.hasShield) {
     const p = 1 + Math.sin(t * 5) * 0.04;
@@ -1416,15 +1782,15 @@ function updateVisuals(dt) {
     playerRig.magnetRing.rotation.z = t * 4.5;
   }
 
-  // Update elastic liana vine during Launch (and briefly in Hub)
-  dockSlingshot.updateLiana(playerRig.root.position, state.pullPower, state.mode === 'launch');
+  if (dockSlingshot) {
+    dockSlingshot.updateLiana(playerRig.root.position, state.pullPower, state.mode === 'launch');
+  }
 
-  // Keep directional sun shadow centered near player
   sunLight.position.set(worldX + 18, waterY + 32, worldZ + 14);
   sunLight.target.position.set(worldX, waterY, worldZ - 14);
   sunLight.target.updateMatrixWorld();
 
-  // Windowed visibility & animations for river items
+  // Windowed visibility & live animations for river items (including swaying crocodiles!)
   const curSeg = clampInt(Math.floor(state.posZ / SEG_LEN), 0, NUM_SEGS - 1);
   const minVis = Math.max(0, curSeg - 6);
   const maxVis = Math.min(NUM_SEGS - 1, curSeg + 92);
@@ -1437,6 +1803,9 @@ function updateVisuals(dt) {
       continue;
     }
     entry.mesh.visible = true;
+    if (it.type === 'croc' && it.baseX !== undefined) {
+      it.x = it.baseX + Math.sin(t * 1.8 + it.phase) * it.swayAmp;
+    }
     const n = entry.node;
     const ix = n.pos.x + n.right.x * (it.x * n.halfW);
     const iz = n.pos.z + n.right.z * (it.x * n.halfW);
@@ -1451,15 +1820,20 @@ function updateVisuals(dt) {
     } else if (it.type === 'magnet' || it.type === 'shield') {
       iy += 0.65 + Math.sin(t * 3.8 + entry.phase) * 0.22;
       entry.mesh.rotation.y = t * 2.4 + entry.phase;
-    } else if (it.type === 'log') {
+    } else if (it.type === 'log' || it.type === 'snowlog') {
       iy += Math.sin(t * 2.8 + entry.phase) * 0.08;
       entry.mesh.rotation.x = Math.sin(t * 2.4 + entry.phase) * 0.08;
+    } else if (it.type === 'croc') {
+      iy += Math.sin(t * 3.2 + entry.phase) * 0.07;
+      entry.mesh.rotation.y = -n.yaw + Math.sin(t * 3.6 + it.phase) * 0.14;
     }
 
     entry.mesh.position.set(ix, iy, iz);
   }
 
-  // Update 3D particles
+  // Update 3D Weather & Particles
+  const weatherIntensity = pal.ambientNight > 0.2 ? 1.0 : 0.45;
+  weather.update(dt, t, playerRig.root.position, weatherIntensity);
   particles.update(dt);
 
   // =========================================================================
@@ -1467,50 +1841,38 @@ function updateVisuals(dt) {
   // =========================================================================
   let targetFov = 58;
   let targetRoll = 0;
-
   const isPortrait = state.height > state.width;
 
   if (state.mode === 'hub') {
-    // Charming 3/4 hero framing looking at the koala's face, wooden dock, and lush eucalyptus river behind
-    const sway = Math.sin(t * 0.55) * 0.65;
-    const camZOff = isPortrait ? -6.1 : -5.3;
-    const camXOff = isPortrait ? 0.65 : 1.35;
-    tmpPos.set(worldX + camXOff + sway, waterY + 2.55 + Math.sin(t * 0.9) * 0.10, worldZ + camZOff);
-    tmpLook.set(worldX - (isPortrait ? 0.35 : 0.25), waterY + (isPortrait ? 1.05 : 1.15), worldZ + 0.5);
+    // When Skins drawer is open, frame the koala higher in the upper half so you watch live 3D previews!
+    const sway = Math.sin(t * 0.55) * (state.skinsOpen ? 0.35 : 0.65);
+    const camZOff = state.skinsOpen ? (isPortrait ? -5.0 : -4.4) : (isPortrait ? -6.1 : -5.3);
+    const camXOff = state.skinsOpen ? 0.35 : (isPortrait ? 0.65 : 1.35);
+    const lookY = state.skinsOpen ? 0.15 : (isPortrait ? 1.05 : 1.15);
+    tmpPos.set(worldX + camXOff + sway, waterY + (state.skinsOpen ? 2.25 : 2.55) + Math.sin(t * 0.9) * 0.08, worldZ + camZOff);
+    tmpLook.set(worldX - (state.skinsOpen ? 0 : (isPortrait ? 0.35 : 0.25)), waterY + lookY, worldZ + 0.5);
     targetFov = isPortrait ? 55 : 46;
   } else if (state.mode === 'launch') {
-    // Wide framing behind slingshot so koala sits cleanly above VOLVER button and full arch is visible
     const pullBack = state.pullPower * 2.4;
     const jiggle = state.pullPower >= 0.92 ? (Math.random() - 0.5) * 0.08 : 0;
     const baseZ = isPortrait ? 9.6 : 7.8;
     const baseY = isPortrait ? 5.15 : 4.55;
-    tmpPos.set(
-      worldX + jiggle,
-      waterY + baseY - state.pullPower * 0.35 + jiggle,
-      worldZ + baseZ + pullBack
-    );
+    tmpPos.set(worldX + jiggle, waterY + baseY - state.pullPower * 0.35 + jiggle, worldZ + baseZ + pullBack);
     const ahead = sampleSpine(spine, 14);
     tmpLook.set(ahead.pos.x, ahead.pos.y + (isPortrait ? 0.9 : 1.7), ahead.pos.z);
     targetFov = (isPortrait ? 64 : 58) + state.pullPower * 5;
   } else if (state.goalFinishing || state.mode === 'summary') {
-    // Celebratory 3/4 victory orbit around koala in the sunset lagoon
     const orbitA = 0.55 + state.finishTimer * 0.65;
     const dist = 6.2;
-    tmpPos.set(
-      worldX + Math.sin(orbitA) * dist,
-      waterY + 3.1,
-      worldZ + Math.cos(orbitA) * dist
-    );
+    tmpPos.set(worldX + Math.sin(orbitA) * dist, waterY + 3.1, worldZ + Math.cos(orbitA) * dist);
     tmpLook.set(worldX, waterY + 1.25, worldZ);
     targetFov = 54;
   } else {
-    // Arcade chase camera flowing smoothly along the 3D river spline
     const isClose = state.camMode === 'close';
     const backDist = isClose ? 6.4 : 8.2;
     const baseHeight = isClose ? 3.55 : 4.45;
     const boostExtra = state.doubleBoostTimer > 0 ? 1.2 : (state.boostTimer > 0 ? 0.65 : 0);
 
-    // Position camera along river behind the koala, tracking playerX softly
     const camTrackX = state.playerX * sp.halfW * 0.68;
     const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.09 : 0;
     const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 0.06 : 0;
@@ -1521,10 +1883,8 @@ function updateVisuals(dt) {
     tmpPos.y = waterY + baseHeight + airMeters * 0.55 + shakeY;
     tmpPos.x += shakeX;
 
-    // Look downriver ahead so upcoming curves, rocks & ramps are crisp and readable
     const lookSeg = sampleSpine(spine, segFloat + 9.5);
-    tmpLook.copy(lookSeg.pos)
-      .addScaledVector(lookSeg.right, state.playerX * lookSeg.halfW * 0.35);
+    tmpLook.copy(lookSeg.pos).addScaledVector(lookSeg.right, state.playerX * lookSeg.halfW * 0.35);
     tmpLook.y += 1.35 + airMeters * 0.42;
 
     targetFov = (isClose ? 62 : 58) + clamp(state.speed / 130, 0, 1) * 9 + (state.doubleBoostTimer > 0 ? 5 : 0);
@@ -1536,7 +1896,7 @@ function updateVisuals(dt) {
     camLookSmooth.copy(tmpLook);
     camInitialized = true;
   } else {
-    const smoothRate = state.mode === 'playing' ? 10.5 : 5.5;
+    const smoothRate = state.mode === 'playing' ? 10.5 : 6.0;
     const alpha = Math.min(1, dt * smoothRate);
     camPosSmooth.lerp(tmpPos, alpha);
     camLookSmooth.lerp(tmpLook, alpha);
@@ -1550,7 +1910,6 @@ function updateVisuals(dt) {
     camera.updateProjectionMatrix();
   }
 
-  // Keep sky dome centered on camera
   sky.mesh.position.copy(camera.position);
 }
 
